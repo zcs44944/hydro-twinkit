@@ -240,11 +240,12 @@ export const SPILLWAY_VERT = /* glsl */ `
   void main() {
     vUv = uv;
     float t = uv.y; // 0 = 闸门底缘，1 = 下游消力池
-    float startY = max(uDownLevel + 0.25, -0.6 + uOpen * 5.4 + 0.35);
+    // 水舌起点与闸门底缘同步（门底 = -0.7 + uOpen * 6.6）
+    float startY = max(uDownLevel + 0.25, -0.7 + uOpen * 6.6 + 0.35);
     float endY = uDownLevel + 0.05;
     float x = (uv.x - 0.5) * uWidth * (0.85 + uOpen * 0.15);
     float y = mix(startY, endY, t * t * 0.72 + t * 0.28);
-    float z = mix(0.95, 11.2, pow(t, 0.85));
+    float z = mix(1.0, 11.2, pow(t, 0.85));
     vec3 pos = vec3(x, y, z);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
   }

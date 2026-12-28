@@ -38,7 +38,7 @@
         class="detail-card__switch"
         :class="{ 'is-off': manualOn === false }"
         @click="$emit('toggle-entity', item.id)"
-      >{{ manualOn === false ? '● 已关闭 · 点击开启' : '● 已开启 · 点击关闭' }}</button>
+      >{{ switchText }}</button>
       <button class="detail-card__locate" @click="$emit('focus', item.id, kind)">
         ⌖ 定位到此构件
       </button>
@@ -73,7 +73,18 @@ const statusText = computed(() => {
   if (props.isOn === false) {
     return props.manualOn === false ? '已关闭 / 隔离' : '上游断流 · 需开启关联设备';
   }
+  if (props.item?.category === 'sluiceBay') {
+    const pct = Math.round((props.metrics?.gateOpen ?? 0) * 100);
+    return pct >= 99 ? '全开 · 过流' : `部分开启 ${pct}% · 过流`;
+  }
   return props.status || '正常';
+});
+const switchText = computed(() => {
+  if (props.manualOn === false) return '● 已关闭 · 开启';
+  if (props.item?.category === 'sluiceBay') {
+    return `● 已开启 ${Math.round((props.metrics?.gateOpen ?? 0) * 100)}% · 关闭`;
+  }
+  return '● 已开启 · 关闭';
 });
 
 const liveRows = computed(() => {

@@ -62,17 +62,30 @@ function createFacilityNodes(group, MAT, animated) {
     add(valve, v.id);
   });
 
+  // 检查井井筒抬至管中心高程，使管段清晰插入井体而非悬空终止
   [
     { id: 'well-1', x: -62, z: 30 },
     { id: 'well-2', x: -58, z: 58 },
     { id: 'well-3', x: -38, z: 34 }
   ].forEach((w) => {
     const well = new THREE.Group();
-    well.add(createCylinder(1.5, 1.6, 0.9, MAT.concreteDark, w.x, APRON_Y + 0.45, w.z, 16));
-    well.add(createCylinder(1.15, 1.15, 0.14, MAT.steel, w.x, APRON_Y + 0.96, w.z, 16));
-    well.add(createCylinder(0.12, 0.12, 0.5, MAT.steelLight, w.x, APRON_Y + 1.25, w.z, 8));
+    well.add(createCylinder(1.5, 1.65, 1.8, MAT.concreteDark, w.x, APRON_Y + 0.9, w.z, 16));
+    well.add(createCylinder(1.2, 1.2, 0.16, MAT.steel, w.x, APRON_Y + 1.85, w.z, 16));
+    well.add(createCylinder(0.12, 0.12, 0.5, MAT.steelLight, w.x, APRON_Y + 2.15, w.z, 8));
     add(well, w.id);
   });
+
+  // 干管终端配水井（中控室前，接管段终点）
+  const terminalWell = new THREE.Group();
+  terminalWell.add(createCylinder(1.1, 1.25, 1.9, MAT.concreteDark, -76, APRON_Y + 0.95, 66, 16));
+  terminalWell.add(createCylinder(0.9, 0.9, 0.14, MAT.steel, -76, APRON_Y + 1.95, 66, 16));
+  group.add(terminalWell);
+
+  // 前池排水口喇叭管（接排水总管立管起点）
+  const drainIntake = new THREE.Group();
+  drainIntake.add(createCylinder(1.0, 0.55, 1.3, MAT.steel, -30, 5.75, 32, 14));
+  drainIntake.add(createBox(1.9, 0.12, 1.9, MAT.steelLight, -30, 5.12, 32));
+  group.add(drainIntake);
 
   const fm = new THREE.Group();
   fm.add(createCylinder(0.78, 0.78, 2.2, MAT.steelLight, -38, 7.6, 34, 16));
@@ -168,9 +181,12 @@ export function createPipeNetwork(pipelines = []) {
     }
     for (let d = 0; d <= length; d += 9) {
       const t = Math.min(1, d / length);
+      const isEnd = d === 0 || t === 1;
       const p = curve.getPointAt(t);
       const tan = curve.getTangentAt(t);
-      const flange = new THREE.Mesh(new THREE.TorusGeometry(pipe.radius * 1.02, 0.045, 6, 16), MAT.trim);
+      const flange = new THREE.Mesh(
+        new THREE.TorusGeometry(pipe.radius * 1.02, isEnd ? 0.095 : 0.045, 6, 16), MAT.trim
+      );
       flange.position.copy(p);
       flange.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tan.normalize());
       group.add(flange);

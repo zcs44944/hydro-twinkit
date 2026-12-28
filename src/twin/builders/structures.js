@@ -285,14 +285,14 @@ function buildSluiceGate(group, MAT, animated, initialGateOpen) {
     const bay = new THREE.Group();
     const gx = startX + i * bayW + bayW / 2;
     const gateMat = MAT.gate.clone();
-    const gate = createBox(bayW - 1.55, 6.2, 0.65, gateMat, gx, 2.5, 0.6);
-    gate.userData.baseY = 2.5;
+    const gate = createBox(bayW - 1.55, 7.2, 0.65, gateMat, gx, 2.9, 0.6);
+    gate.userData.baseY = 2.9;
     for (let r = -2; r <= 2; r++) {
       gate.add(createBox(bayW - 1.75, 0.16, 0.14, MAT.steelLight, 0, r * 1.1, 0.38));
     }
     bay.add(gate);
-    bay.add(createBox(1.2, 3.2, 1.2, MAT.steel, gx, crestY + 1.9, 0));
-    bay.add(createBox(1.6, 1.0, 1.4, MAT.darkRoof, gx, crestY + 3.8, 0));
+    bay.add(createBox(1.2, 3.6, 1.2, MAT.steel, gx, crestY + 2.1, 0));
+    bay.add(createBox(1.6, 1.0, 1.4, MAT.darkRoof, gx, crestY + 4.2, 0));
     const rod = createCylinder(0.12, 0.12, 8, MAT.steelLight, gx, 6.5, 0, 8);
     bay.add(rod);
     bay.add(createBox(0.25, 8.5, 0.3, MAT.steel, gx - bayW / 2 + 0.95, 4.2, -1.2));
@@ -427,9 +427,10 @@ export function createStructures(initialGateOpen = 0.48) {
       animated.bays.forEach((bay) => {
         const target = isOn(`sluice-bay-${bay.index}`) ? (condition.gateOpen ?? 0.48) : 0;
         bay.open += (target - bay.open) * approach(1.9);
-        bay.gate.position.y = bay.gate.userData.baseY + bay.open * 5.4;
-        bay.rod.scale.y = Math.max(0.25, 1 - bay.open * 0.55);
-        bay.rod.position.y = 6.5 + bay.open * 2.3;
+        // 门叶上提式开合：关闭时落底封孔，开启时抬升露出过流孔口
+        bay.gate.position.y = bay.gate.userData.baseY + bay.open * 6.6;
+        bay.rod.scale.y = Math.max(0.22, 1 - bay.open * 0.62);
+        bay.rod.position.y = 6.9 + bay.open * 2.9;
 
         const showJet = bay.open > 0.04 && (upLevel - downLevel) > 0.3;
         bay.spillway.visible = showJet;

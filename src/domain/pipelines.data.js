@@ -82,14 +82,14 @@ export const PIPELINES = [
     diameter: 'DN800', material: '钢管 Q235B', designFlow: '1.85 m³/s', pressure: '0.38 MPa', radius: 0.48,
     switchable: true,
     flowGate: { entities: ['pump-outlet-1', 'pump-unit-1'], mode: 'all' },
-    points: [[-44, 7.6, 21], [-50, 7.6, 21], [-50, 7.6, 12]]
+    points: [[-44, 7.6, 21], [-51.2, 7.6, 21], [-51.2, 7.6, 12]]
   },
   {
     id: 'pipe-supply-branch-a', name: '泵站出水支管 · 前段', code: 'S-DN800-A', type: 'supply',
     diameter: 'DN800', material: '钢管 Q235B', designFlow: '1.85 m³/s', pressure: '0.38 MPa', radius: 0.48,
     switchable: true,
     flowGate: { entities: ['valve-b'], pipelines: ['pipe-supply-branch-feed'], mode: 'all' },
-    points: [[-50, 7.6, 12], [-46, 7.6, 12], [-46, 7.6, 26]]
+    points: [[-51.2, 7.6, 12], [-46, 7.6, 12], [-46, 7.6, 26]]
   },
   {
     id: 'pipe-supply-branch-b', name: '泵站出水支管 · 后段', code: 'S-DN800-B', type: 'supply',

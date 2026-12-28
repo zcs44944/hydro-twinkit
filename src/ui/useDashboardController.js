@@ -147,7 +147,7 @@ export function useDashboardController() {
     if (sel.kind === 'pipeline') {
       return resolvePipelineFlow(PIPELINES, entityState, metrics.value.valvesOpen !== false).get(sel.id) === true;
     }
-    return isEntityOn(entityState, sel.id);
+    return entityState[sel.id] !== false;
   });
   function toggleSidebar(side) {
     if (side === 'left') leftCollapsed.value = !leftCollapsed.value;
