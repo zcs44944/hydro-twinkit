@@ -19,19 +19,32 @@
 
 可通过 `createDemoScenario()`（`src/domain/index.js`）获取内置示例场景，再按需覆盖其中任意字段。
 
+`HydroTwinViewer` 的 `entityStates` prop 单独控制构件功能启停，格式 `{ [id]: { on: boolean } }`；未声明的构件默认开启。例如：
+
+```js
+const entityStates = {
+  'pump-unit-3': { on: true },
+  'sluice-bay-7': { on: false },
+  'pipe-overflow-a': { on: false }
+};
+```
+
 ## Facility（设施）
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | `id` | string | 唯一标识，与三维构件 `userData.facilityId` 对应 |
 | `name` / `code` | string | 展示名称与编号 |
-| `category` | `'pump' \| 'pumpUnit' \| 'gate' \| 'channel' \| 'valve' \| 'well' \| 'building'` | 构件类别 |
+| `category` | `'pump' \| 'pumpUnit' \| 'outlet' \| 'basin' \| 'channel' \| 'intakeGate' \| 'rack' \| 'gate' \| 'sluiceBay' \| 'valve' \| 'well' \| 'building' \| 'equipment' \| 'sensor'` | 构件类别 |
 | `layer` | string | 所属图层 id，须在 `layers` 中注册 |
 | `position` | `[x, y, z]` | 世界坐标（米） |
 | `size` | `[w, h, d]` | 参考尺寸（米） |
 | `status` | string | 静态状态文案 |
 | `params` | `Array<[label, value]>` | 详情卡参数表 |
 | `desc` | string | 工艺说明 |
+| `switchable` | boolean（可选） | 是否支持独立启停，开启后详情卡与清单提供开关按钮 |
+| `switchLabel` | string（可选） | 开关按钮文案 |
+| `viewId` | string（可选） | 详情卡「定位视角」按钮目标 |
 | `modelUrl` | string（可选） | 外部 glb/glTF 路径；设置后替换程序化占位几何并自动打拾取标记 |
 | `modelScale` / `modelRotation` | number / `[x,y,z]`（可选） | 外部模型缩放与旋转 |
 

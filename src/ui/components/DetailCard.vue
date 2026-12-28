@@ -2,24 +2,88 @@
   <div v-if="item" class="detail-card is-open">
     <div class="detail-card__head">
       <div>
-        <span class="detail-card__code">{{ item.code }}</span>
+        <div class="detail-card__meta">
+          <span class="detail-card__code">{{ item.code }}</span>
+          <span class="detail-card__cat">{{ categoryLabel }}</span>
+        </div>
         <h3>{{ item.name }}</h3>
       </div>
       <button @click="$emit('close')" title="关闭">✕</button>
     </div>
-    <div class="detail-card__status"><i></i>{{ status }}</div>
+
+    <div class="detail-card__status" :class="{ 'is-off': isOn === false }">
+      <i></i>{{ statusText }}
+    </div>
+
+    <!-- 随工况联动的实时模拟指标 -->
+    <div v-if="liveRows.length" class="detail-card__live">
+      <div v-for="[k, v] in liveRows" :key="k"><span>{{ k }}</span><b>{{ v }}</b></div>
+    </div>
+
     <div class="detail-card__rows">
       <div v-for="[k, v] in rows" :key="k"><span>{{ k }}</span><b>{{ v }}</b></div>
     </div>
     <p v-if="item.desc" class="detail-card__desc">{{ item.desc }}</p>
+
+    <div class="detail-card__actions">
+      <button
+        v-if="switchable"
+        class="detail-card__switch"
+        :class="{ 'is-off': isOn === false }"
+        @click="$emit('toggle-entity', item.id)"
+      >{{ isOn === false ? '● 已关闭 · 点击开启' : '● 运行中 · 点击关闭' }}</button>
+      <button v-if="item.viewId" class="detail-card__locate" @click="$emit('focus', item.viewId)">
+        ⌖ 定位视角
+      </button>
+    </div>
   </div>
 </template>
 
 <script setup>
-defineProps({
+import { computed } from 'vue';
+
+const props = defineProps({
   item: { type: Object, default: null },
   rows: { type: Array, default: () => [] },
-  status: { type: String, default: '' }
+  status: { type: String, default: '' },
+  switchable: { type: Boolean, default: false },
+  isOn: { type: Boolean, default: true },
+  metrics: { type: Object, default: () => ({}) },
+  kind: { type: String, default: 'facility' }
 });
-defineEmits(['close']);
+defineEmits(['close', 'toggle-entity', 'focus']);
+
+const CATEGORIES = {
+  pump: '泵站厂房', pumpUnit: '水泵机组', outlet: '出水口', basin: '水池',
+  channel: '进水渠', intakeGate: '渠首闸门', rack: '拦污栅',
+  gate: '泄水闸室', sluiceBay: '泄水闸孔', valve: '控制阀门',
+  well: '检查井', building: '管理建筑', equipment: '配电设备', sensor: '监测点位'
+};
+const categoryLabel = computed(() => CATEGORIES[props.item?.category] || (props.kind === 'pipeline' ? '管网管段' : '水工构件'));
+const statusText = computed(() => {
+  if (props.isOn === false) return '已关闭 / 隔离';
+  return props.status || '正常';
+});
+
+const liveRows = computed(() => {
+  const c = props.metrics;
+  const item = props.item;
+  if (!item || !c) return [];
+  const rows = [];
+  if (props.kind === 'pipeline') rows.push(['当前流速系数', `${c.flowSpeed.toFixed(2)} ×`]);
+  if (item.category === 'pumpUnit') {
+    rows.push(['工况转速', `${Math.round(245 * c.pumpPower / 1.83)} r/min`]);
+    rows.push(['工况电流', `${Math.round(218 * c.pumpPower / 1.83)} A`]);
+  } else if (item.category === 'sluiceBay') {
+    rows.push(['当前开度', `${Math.round(c.gateOpen * 100)} %`]);
+    rows.push(['单孔过流', `${Math.round(c.flow / 10)} m³/s`]);
+  } else if (item.category === 'outlet') {
+    rows.push(['当前出流', `${Math.round(c.flow / 3)} m³/s`]);
+    rows.push(['出口压力', `${c.head.toFixed(2)} m 水头`]);
+  } else if (item.category === 'sensor') {
+    rows.push(['模拟读数', item.id === 'sensor-level-up' ? `${c.upstream.toFixed(2)} m` : `${c.flow} m³/s`]);
+  }
+  if (rows.length) rows.push(['所属工况', c.name || '模拟工况']);
+  return rows;
+});
 </script>

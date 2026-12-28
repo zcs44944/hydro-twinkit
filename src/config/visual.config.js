@@ -34,10 +34,11 @@ export const LAYER_DEFINITIONS = [
 
 /** 预设相机视角：position / target 均为世界坐标 [x, y, z]（米） */
 export const VIEW_PRESETS = {
-  overview: { name: '全局总览', shortcut: '全', position: [108, 80, 128], target: [-4, 4, 2] },
-  pump: { name: '泵站特写', shortcut: '泵', position: [-2, 38, 62], target: [-38, 7, 10] },
-  pipes: { name: '管网细节', shortcut: '网', position: [18, 44, 92], target: [-38, 7, 42] },
-  sluice: { name: '闸室近景', shortcut: '闸', position: [72, 34, 52], target: [34, 6, 0] }
+  overview: { name: '全局总览', shortcut: '全', icon: '◎', position: [108, 80, 128], target: [-4, 4, 2] },
+  pump: { name: '泵站特写', shortcut: '泵', icon: '⚙', position: [-6, 34, 64], target: [-38, 7, 14] },
+  pipes: { name: '管网细节', shortcut: '网', icon: '⛓', position: [10, 42, 94], target: [-48, 7, 42] },
+  sluice: { name: '闸室近景', shortcut: '闸', icon: '▤', position: [68, 32, 48], target: [34, 6, 0] },
+  station: { name: '管理站', shortcut: '站', icon: '⌂', position: [-26, 30, 112], target: [-76, 7, 76] }
 };
 
 export const DEFAULT_VIEW_ID = 'overview';

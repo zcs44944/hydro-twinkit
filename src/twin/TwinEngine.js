@@ -16,11 +16,13 @@ import { GlbAssetLoader } from './loaders/GlbAssetLoader.js';
  * 与 Vue 无任何依赖，交互结果通过 callbacks 上报。
  */
 export class TwinEngine {
-  constructor({ canvas, scenario = {}, config = {}, builders = {}, callbacks = {} }) {
+  constructor({ canvas, scenario = {}, config = {}, builders = {}, callbacks = {}, entityStates = {} }) {
     this.canvas = canvas;
     this.scenario = scenario;
     this.callbacks = callbacks;
     this.views = scenario.views || {};
+    // 单体启停状态：id -> { on: boolean }，优先级高于工况预设
+    this.entityStates = new Map(Object.entries(entityStates).map(([id, st]) => [id, { ...st }]));
 
     const conditions = scenario.conditions || {};
     const initialId = scenario.defaultConditionId || Object.keys(conditions)[0];
@@ -63,10 +65,16 @@ export class TwinEngine {
       .forEach((obj) => obj && scene.add(obj));
 
     this.structures.pickables?.forEach((obj) => {
-      this.registry.registerEntity(obj.userData.facilityId, obj, 'facility', 'structures');
+      if (obj.userData.facilityId) {
+        this.registry.registerEntity(obj.userData.facilityId, obj, 'facility', 'structures');
+      }
     });
     this.pipes.pickables?.forEach((obj) => {
-      this.registry.registerEntity(obj.userData.pipelineId, obj, 'pipeline', 'pipes');
+      if (obj.userData.pipelineId) {
+        this.registry.registerEntity(obj.userData.pipelineId, obj, 'pipeline', 'pipes');
+      } else if (obj.userData.facilityId) {
+        this.registry.registerEntity(obj.userData.facilityId, obj, 'facility', 'pipes');
+      }
     });
   }
 
@@ -80,13 +88,13 @@ export class TwinEngine {
       onMeasureResult: (res) => this.callbacks.onMeasureResult?.(res),
       onMeasureHint: (text) => this.callbacks.onMeasureHint?.(text)
     });
-    this.runtime.scene.add(this.interactions.selectionBox, this.interactions.measureGroup);
+    this.runtime.scene.add(this.interactions.measureGroup);
   }
 
   _update(dt, elapsed) {
     this.water.update?.(elapsed, this.condition);
-    this.structures.update?.(dt, elapsed, this.condition);
-    this.pipes.update?.(dt, elapsed, this.condition);
+    this.structures.update?.(dt, elapsed, this.condition, this.entityStates);
+    this.pipes.update?.(dt, elapsed, this.condition, this.entityStates);
     this.rain.update?.(dt, this.condition.rain);
   }
 
@@ -101,6 +109,22 @@ export class TwinEngine {
 
   setEntityVisible(id, visible) {
     return this.registry.setEntityVisible(id, visible);
+  }
+
+  /** 设置单个构件的功能启停状态（机组/出水口/闸孔/管段/阀门） */
+  setEntityState(id, on) {
+    this.entityStates.set(id, { on: !!on });
+  }
+
+  setEntityStates(states = {}) {
+    this.entityStates.clear();
+    Object.entries(states).forEach(([id, st]) => {
+      this.entityStates.set(id, typeof st === 'object' ? { ...st } : { on: !!st });
+    });
+  }
+
+  getEntityState(id) {
+    return this.entityStates.get(id)?.on ?? true;
   }
 
   select(id, kind, point = null) {

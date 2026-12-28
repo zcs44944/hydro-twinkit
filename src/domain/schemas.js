@@ -1,6 +1,9 @@
 import { PIPE_MEDIUM_STYLES, LAYER_DEFINITIONS } from '../config/visual.config.js';
 
-const VALID_CATEGORIES = ['pump', 'pumpUnit', 'gate', 'channel', 'valve', 'well', 'building'];
+const VALID_CATEGORIES = [
+  'pump', 'pumpUnit', 'outlet', 'basin', 'channel', 'intakeGate', 'rack',
+  'gate', 'sluiceBay', 'valve', 'well', 'building', 'equipment', 'sensor'
+];
 const VALID_LAYERS = new Set(LAYER_DEFINITIONS.map((l) => l.id));
 
 /** 校验单条设施数据，返回错误信息数组（空数组表示通过） */

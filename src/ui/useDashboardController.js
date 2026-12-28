@@ -37,7 +37,7 @@ function rainChartSVG(intensity, period) {
 
 /**
  * 演示看板控制器：维护 UI 状态并把变更下发给可复用组件 HydroTwinViewer。
- * 引擎事件通过回调进入这里，组件本身不持有任何业务面板逻辑。
+ * 八个导航项对应八段依次演示的画面；各构件支持独立启停与紧贴高亮。
  */
 export function useDashboardController() {
   assertDomainData();
@@ -57,12 +57,17 @@ export function useDashboardController() {
   const stats = reactive({ fps: 60, calls: '—', triangles: '—' });
   const layerState = reactive(Object.fromEntries(LAYER_DEFINITIONS.map((l) => [l.id, l.defaultOn])));
   const facilityState = reactive({});
+  const entityState = reactive({});
+  const leftCollapsed = ref(false);
+  const rightCollapsed = ref(false);
 
   const metrics = computed(() => CONDITIONS[conditionId.value] || CONDITIONS[DEFAULT_CONDITION_ID]);
   const rainIntensity = computed(() => rainOverride.value ?? metrics.value.rain);
   const rainRate = computed(() => rainRateFromIntensity(rainIntensity.value));
   const weatherLabel = computed(() => weatherLabelFromRate(rainRate.value));
   const rainChart = computed(() => rainChartSVG(rainIntensity.value, weatherPeriod.value));
+  const activeNavItem = computed(() => NAV_ITEMS.find((n) => n.id === navActive.value) || NAV_ITEMS[0]);
+  const tourIndex = computed(() => NAV_ITEMS.findIndex((n) => n.id === navActive.value));
   const unitRows = computed(() => {
     const c = metrics.value;
     return [
@@ -97,6 +102,15 @@ export function useDashboardController() {
   function resetView() { viewerRef.value?.resetCamera(); activeView.value = DEFAULT_VIEW_ID; }
   function toggleLayer(id) { layerState[id] = !layerState[id]; }
   function toggleFacility(id) { facilityState[id] = facilityState[id] === false; }
+  function isEntityOn(id) { return entityState[id] !== false; }
+  function toggleEntity(id) {
+    entityState[id] = !isEntityOn(id);
+    showToast(`${id}：${isEntityOn(id) ? '已开启' : '已关闭'}`);
+  }
+  function resetEntityStates() {
+    Object.keys(entityState).forEach((k) => delete entityState[k]);
+    showToast('设备启停状态已复位');
+  }
   function setMeasureMode(mode) {
     measureMode.value = mode;
     measureTip.value = mode ? '在三维场景中依次点击两个点' : '选择测量模式后，点击场景选取两点';
@@ -105,8 +119,34 @@ export function useDashboardController() {
   function closePopover() { activePopover.value = null; }
   function pick(id, kind) { viewerRef.value?.select(id, kind); }
   function clearSelection() { selected.value = null; viewerRef.value?.clearSelection(); }
-  function onNav(label) {
-    if (label !== navActive.value) showToast('演示版本仅开放「水工程运行调度」页面');
+  function focusSelected(viewId) {
+    if (viewId) setView(viewId);
+  }
+  function toggleSidebar(side) {
+    if (side === 'left') leftCollapsed.value = !leftCollapsed.value;
+    else rightCollapsed.value = !rightCollapsed.value;
+  }
+
+  /** 导航切换 → 依次播放对应演示画面 */
+  function applyDemo(item) {
+    if (!item?.demo) return;
+    navActive.value = item.id;
+    const { view, condition, popover } = item.demo;
+    if (view && VIEW_PRESETS[view]) setView(view);
+    if (condition && CONDITIONS[condition]) {
+      conditionId.value = condition;
+      rainOverride.value = null;
+    }
+    activePopover.value = popover || null;
+    showToast(`${item.label} · ${item.demo.title}`);
+  }
+  function onNav(id) {
+    const item = NAV_ITEMS.find((n) => n.id === id);
+    if (item && item.id !== navActive.value) applyDemo(item);
+  }
+  function stepDemo(delta) {
+    const next = (tourIndex.value + delta + NAV_ITEMS.length) % NAV_ITEMS.length;
+    applyDemo(NAV_ITEMS[next]);
   }
 
   // 来自 HydroTwinViewer 的事件回调
@@ -131,7 +171,8 @@ export function useDashboardController() {
     viewerRef, scenario, sceneConfig: SCENE_CONFIG,
     conditionId, rainOverride, weatherPeriod, activePopover, activeView,
     measureMode, measureTip, selected, toastText, clock, navActive, stats,
-    layerState, facilityState, navItems: NAV_ITEMS,
+    layerState, facilityState, entityState, leftCollapsed, rightCollapsed,
+    navItems: NAV_ITEMS, activeNavItem, tourIndex,
     site: SITE_CONFIG, layers: LAYER_DEFINITIONS, views: VIEW_PRESETS,
     quickFacilities: QUICK_FACILITY_TOGGLES, pipeMediumStyles: PIPE_MEDIUM_STYLES,
     extraLegend: EXTRA_LEGEND_ITEMS, facilities: FACILITIES, pipelines: PIPELINES,
@@ -139,8 +180,9 @@ export function useDashboardController() {
     conditionList: Object.values(CONDITIONS),
     metrics, rainIntensity, rainRate, weatherLabel, rainChart, unitRows,
     setCondition, setRain, setWeatherPeriod, setView, resetView,
-    toggleLayer, toggleFacility, setMeasureMode, togglePopover, closePopover,
-    pick, clearSelection, onNav,
+    toggleLayer, toggleFacility, isEntityOn, toggleEntity, resetEntityStates,
+    setMeasureMode, togglePopover, closePopover, pick, clearSelection, focusSelected,
+    toggleSidebar, onNav, stepDemo,
     onSelect, onStats, onMeasureResult, onMeasureHint
   };
 }

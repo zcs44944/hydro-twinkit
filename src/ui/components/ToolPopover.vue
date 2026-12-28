@@ -47,17 +47,37 @@
 
     <!-- 设施与管线清单 -->
     <template v-else-if="activePopover === 'catalog'">
-      <div class="popover__sub">水工设施（点击查看详情）</div>
-      <div class="catalog-grid">
-        <button v-for="f in facilities" :key="f.id" class="catalog-item" @click="$emit('pick', f.id, 'facility')">
-          <span>{{ f.code }}</span>{{ f.name }}
-        </button>
+      <div class="catalog-head">
+        <span class="popover__sub">水工设施（点击查看详情 / 右侧开关启停）</span>
+        <button class="catalog-reset" @click="$emit('reset-states')">复位设备</button>
       </div>
-      <div class="popover__sub">管网链路</div>
-      <div class="catalog-grid">
-        <button v-for="p in pipelines" :key="p.id" class="catalog-item" @click="$emit('pick', p.id, 'pipeline')">
-          <span>{{ p.code }}</span>{{ p.name }}
-        </button>
+      <div class="catalog-list">
+        <div v-for="f in facilities" :key="f.id" class="catalog-row">
+          <button class="catalog-item" @click="$emit('pick', f.id, 'facility')">
+            <span>{{ f.code }}</span>{{ f.name }}
+          </button>
+          <button
+            v-if="f.switchable"
+            class="catalog-switch"
+            :class="{ 'is-off': entityState[f.id] === false }"
+            :title="`${entityState[f.id] === false ? '开启' : '关闭'} ${f.name}`"
+            @click="$emit('toggle-entity', f.id)"
+          >{{ entityState[f.id] === false ? '关' : '开' }}</button>
+        </div>
+      </div>
+      <div class="popover__sub">管网管段（可逐段启停）</div>
+      <div class="catalog-list">
+        <div v-for="p in pipelines" :key="p.id" class="catalog-row">
+          <button class="catalog-item" @click="$emit('pick', p.id, 'pipeline')">
+            <span>{{ p.code }}</span>{{ p.name }}
+          </button>
+          <button
+            class="catalog-switch"
+            :class="{ 'is-off': entityState[p.id] === false }"
+            :title="`${entityState[p.id] === false ? '开启' : '关闭'} ${p.name}`"
+            @click="$emit('toggle-entity', p.id)"
+          >{{ entityState[p.id] === false ? '关' : '开' }}</button>
+        </div>
       </div>
     </template>
   </div>
@@ -82,7 +102,8 @@ defineProps({
   pipeMediumStyles: { type: Object, required: true },
   extraLegend: { type: Array, required: true },
   facilities: { type: Array, required: true },
-  pipelines: { type: Array, required: true }
+  pipelines: { type: Array, required: true },
+  entityState: { type: Object, default: () => ({}) }
 });
-defineEmits(['close', 'toggle-layer', 'toggle-facility', 'set-measure', 'pick']);
+defineEmits(['close', 'toggle-layer', 'toggle-facility', 'set-measure', 'pick', 'toggle-entity', 'reset-states']);
 </script>

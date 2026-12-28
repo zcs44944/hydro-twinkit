@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 
+const HIGHLIGHT_COLOR = 0x22d3ee;
+const OUTLINE_COLOR = 0x7df2ff;
+
 /**
- * 场景交互：射线拾取 + 选中高亮 + 距离/高程测量。
- * 向上遍历父链识别 facilityId / pipelineId，兼容嵌套构件与外部 glb 模型。
+ * 场景交互：射线拾取 + 紧贴模型的高亮（自发光 + 边缘轮廓） + 距离/高程测量。
+ * 不再使用包裹整组的外接长方体，高亮效果直接贴合被点击的几何表面。
  */
 export class SceneInteractions {
   constructor(canvas, camera, { getTargets, onPick, onEmptyClick, onMeasureResult, onMeasureHint } = {}) {
@@ -16,11 +19,8 @@ export class SceneInteractions {
     this.raycaster = new THREE.Raycaster();
     this.measureMode = null;
     this.measurePoints = [];
-
-    this.selectionBox = new THREE.BoxHelper(new THREE.Object3D(), 0x3fe0ff);
-    this.selectionBox.visible = false;
-    this.selectionBox.material.transparent = true;
-    this.selectionBox.material.opacity = 0.9;
+    this.highlighted = [];
+    this.highlightMaterialCache = new Map();
 
     this.measureGroup = new THREE.Group();
     this.measureGroup.name = 'measure-tool';
@@ -29,7 +29,7 @@ export class SceneInteractions {
     this.downY = 0;
     this._onPointerDown = (e) => { this.downX = e.clientX; this.downY = e.clientY; };
     this._onPointerUp = (e) => {
-      if (Math.hypot(e.clientX - this.downX, e.clientY - this.downY) > 5) return;
+      if (Math.hypot(e.clientX - this.downX, this.downY - e.clientY) > 5) return;
       this._handleClick(e);
     };
     canvas.addEventListener('pointerdown', this._onPointerDown);
@@ -45,10 +45,10 @@ export class SceneInteractions {
     return true;
   }
 
-  static isHelper(object, selectionBox) {
+  static isHelper(object) {
     let node = object;
     while (node) {
-      if (node === selectionBox || node.userData?.ignorePick || node.type === 'Points') return true;
+      if (node.userData?.ignorePick || node.type === 'Points' || node.type === 'LineSegments') return true;
       node = node.parent;
     }
     return false;
@@ -71,16 +71,14 @@ export class SceneInteractions {
       -((clientY - rect.top) / rect.height) * 2 + 1
     );
     this.raycaster.setFromCamera(mouse, this.camera);
-    // Raycaster 不会自动过滤 invisible 对象，需手动按图层/单体显隐过滤
     return this.raycaster.intersectObjects(targets, true)
-      .filter((hit) => SceneInteractions.isVisibleInTree(hit.object));
+      .filter((hit) => SceneInteractions.isVisibleInTree(hit.object) && !SceneInteractions.isHelper(hit.object));
   }
 
   _handleClick(e) {
     if (this.measureMode) {
       const hits = this._raycast(e.clientX, e.clientY, this.getTargets(true));
-      const hit = hits.find((h) => !SceneInteractions.isHelper(h.object, this.selectionBox));
-      if (hit) this.addMeasurePoint(hit.point);
+      if (hits.length) this.addMeasurePoint(hits[0].point);
       return;
     }
     const hits = this._raycast(e.clientX, e.clientY, this.getTargets(false));
@@ -92,14 +90,56 @@ export class SceneInteractions {
     this.onPick?.({ ...SceneInteractions.resolveEntity(hit.object), point: hit.point });
   }
 
+  /** 复用同一材质的高亮克隆，避免重复克隆显存泄漏 */
+  _highlightMaterial(original) {
+    if (this.highlightMaterialCache.has(original)) return this.highlightMaterialCache.get(original);
+    const clone = original.clone();
+    if (clone.emissive) {
+      clone.emissive.setHex(HIGHLIGHT_COLOR);
+      clone.emissiveIntensity = Math.max(clone.emissiveIntensity || 0, 0.85);
+    } else if (clone.color) {
+      clone.color.lerp(new THREE.Color(HIGHLIGHT_COLOR), 0.45);
+    }
+    clone.transparent = true;
+    clone.opacity = Math.max(clone.opacity ?? 1, 0.72);
+    this.highlightMaterialCache.set(original, clone);
+    return clone;
+  }
+
   highlight(object) {
-    if (!object) { this.selectionBox.visible = false; return; }
-    this.selectionBox.setFromObject(object);
-    this.selectionBox.visible = true;
+    this.clearHighlight();
+    if (!object) return;
+    object.traverse((mesh) => {
+      if (!mesh.isMesh || mesh.userData.ignorePick || Array.isArray(mesh.material)) return;
+      const original = mesh.material;
+      const highlighted = this._highlightMaterial(original);
+      mesh.material = highlighted;
+
+      // 紧贴几何表面的细轮廓线
+      let outline = null;
+      if (mesh.geometry) {
+        const edges = new THREE.EdgesGeometry(mesh.geometry, 28);
+        outline = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({
+          color: OUTLINE_COLOR, transparent: true, opacity: 0.85, depthWrite: false
+        }));
+        outline.userData.ignorePick = true;
+        outline.renderOrder = 10;
+        mesh.add(outline);
+      }
+      this.highlighted.push({ mesh, original, outline });
+    });
   }
 
   clearHighlight() {
-    this.selectionBox.visible = false;
+    this.highlighted.forEach(({ mesh, original, outline }) => {
+      mesh.material = original;
+      if (outline) {
+        outline.parent?.remove(outline);
+        outline.geometry?.dispose();
+        outline.material?.dispose();
+      }
+    });
+    this.highlighted = [];
   }
 
   setMeasureMode(mode) {
@@ -154,8 +194,8 @@ export class SceneInteractions {
     this.canvas.removeEventListener('pointerdown', this._onPointerDown);
     this.canvas.removeEventListener('pointerup', this._onPointerUp);
     this.clearHighlight();
-    this.selectionBox.geometry?.dispose();
-    this.selectionBox.material?.dispose();
+    this.highlightMaterialCache.forEach((m) => m.dispose());
+    this.highlightMaterialCache.clear();
     this.clearMeasure();
   }
 }

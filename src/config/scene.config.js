@@ -17,9 +17,9 @@ export const SCENE_CONFIG = {
     minDistance: 18,
     maxDistance: 360,
     maxPolarAngle: Math.PI * 0.485,
-    dampingFactor: 0.07,
+    dampingFactor: 0.06,
     screenSpacePanning: true,
-    flyDuration: 1.15
+    flyDuration: 1.65
   },
   lighting: {
     sunColor: 0xfff3df,

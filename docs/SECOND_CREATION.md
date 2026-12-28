@@ -21,6 +21,7 @@ import { HydroTwinViewer, createDemoScenario } from './hydro/twin/index.js';
 // 也可以直接构造自己的 scenario，不必使用示例数据
 const scenario = createDemoScenario();
 const condition = ref('normal');
+const entityStates = ref({ 'pump-unit-3': { on: true }, 'pipe-overflow-a': { on: false } });
 const selected = ref(null);
 const stats = ref(null);
 
@@ -35,6 +36,7 @@ function handleMeasure(res) {
     <HydroTwinViewer
       v-model:condition="condition"
       :scenario="scenario"
+      :entity-states="entityStates"
       @select="(v) => selected = v"
       @stats="(v) => stats = v"
       @measure="handleMeasure"

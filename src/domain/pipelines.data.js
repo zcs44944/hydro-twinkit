@@ -1,31 +1,64 @@
 /**
  * 示例管网拓扑数据（领域层，零渲染依赖）。
- * points 的坐标顺序即水流方向；type 对应 config/visual.config.js 中的介质样式。
+ * 每条管线拆分为可独立点击、独立启停的管段；points 顺序即水流方向。
+ * type 对应 config/visual.config.js 中的介质样式。
  */
 
-/** @type {Array<{id:string,name:string,code:string,type:string,diameter:string,material:string,designFlow:string,pressure:string,radius:number,points:number[][]}>} */
+/** @type {Array<{id:string,name:string,code:string,type:string,diameter:string,material:string,designFlow:string,pressure:string,radius:number,switchable:boolean,points:number[][]}>} */
 export const PIPELINES = [
   {
-    id: 'pipe-supply-main', name: '输水干管', code: 'S-DN1000', type: 'supply',
+    id: 'pipe-supply-out-1', name: '1# 出水口连接管', code: 'SO-DN800-1', type: 'supply',
+    diameter: 'DN800', material: '钢管 Q235B', designFlow: '20.7 m³/s', pressure: '0.38 MPa', radius: 0.48,
+    switchable: true, points: [[-44, 7.6, 21], [-44, 7.6, 26]]
+  },
+  {
+    id: 'pipe-supply-out-2', name: '2# 出水口连接管', code: 'SO-DN800-2', type: 'supply',
+    diameter: 'DN800', material: '钢管 Q235B', designFlow: '20.7 m³/s', pressure: '0.38 MPa', radius: 0.48,
+    switchable: true, points: [[-38, 7.6, 21], [-38, 7.6, 26]]
+  },
+  {
+    id: 'pipe-supply-out-3', name: '3# 出水口连接管', code: 'SO-DN800-3', type: 'supply',
+    diameter: 'DN800', material: '钢管 Q235B', designFlow: '20.7 m³/s', pressure: '0.38 MPa', radius: 0.48,
+    switchable: true, points: [[-32, 7.6, 21], [-32, 7.6, 26]]
+  },
+  {
+    id: 'pipe-supply-main-a', name: '输水干管 · 前段', code: 'S-DN1000-A', type: 'supply',
     diameter: 'DN1000', material: '球墨铸铁管', designFlow: '3.20 m³/s', pressure: '0.42 MPa', radius: 0.62,
-    points: [
-      [-38, 7.6, 20], [-38, 7.6, 34], [-38, 7.6, 42],
-      [-52, 7.6, 42], [-64, 7.6, 42], [-64, 7.6, 58], [-76, 7.6, 58]
-    ]
+    switchable: true, points: [[-38, 7.6, 26], [-38, 7.6, 42], [-52, 7.6, 42]]
   },
   {
-    id: 'pipe-supply-branch', name: '泵站出水支管', code: 'S-DN800', type: 'supply',
+    id: 'pipe-supply-main-b', name: '输水干管 · 后段', code: 'S-DN1000-B', type: 'supply',
+    diameter: 'DN1000', material: '球墨铸铁管', designFlow: '3.20 m³/s', pressure: '0.40 MPa', radius: 0.62,
+    switchable: true, points: [[-52, 7.6, 42], [-64, 7.6, 42], [-64, 7.6, 58], [-76, 7.6, 58]]
+  },
+  {
+    id: 'pipe-supply-branch-a', name: '泵站出水支管 · 前段', code: 'S-DN800-A', type: 'supply',
     diameter: 'DN800', material: '钢管 Q235B', designFlow: '1.85 m³/s', pressure: '0.38 MPa', radius: 0.48,
-    points: [[-50, 7.6, 12], [-46, 7.6, 12], [-46, 7.6, 26], [-38, 7.6, 26]]
+    switchable: true, points: [[-50, 7.6, 12], [-46, 7.6, 12], [-46, 7.6, 26]]
   },
   {
-    id: 'pipe-drain-main', name: '排水总管', code: 'D-DN1200', type: 'drain',
+    id: 'pipe-supply-branch-b', name: '泵站出水支管 · 后段', code: 'S-DN800-B', type: 'supply',
+    diameter: 'DN800', material: '钢管 Q235B', designFlow: '1.85 m³/s', pressure: '0.36 MPa', radius: 0.48,
+    switchable: true, points: [[-46, 7.6, 26], [-38, 7.6, 26]]
+  },
+  {
+    id: 'pipe-drain-main-a', name: '排水总管 · 前段', code: 'D-DN1200-A', type: 'drain',
     diameter: 'DN1200', material: '钢筋混凝土管', designFlow: '4.60 m³/s', pressure: '0.18 MPa', radius: 0.72,
-    points: [[-30, 7.6, 34], [-30, 7.6, 40], [-46, 7.6, 40], [-46, 7.6, 58], [-58, 7.6, 58]]
+    switchable: true, points: [[-30, 7.6, 34], [-30, 7.6, 40], [-46, 7.6, 40]]
   },
   {
-    id: 'pipe-overflow', name: '溢流管', code: 'O-DN600', type: 'overflow',
+    id: 'pipe-drain-main-b', name: '排水总管 · 后段', code: 'D-DN1200-B', type: 'drain',
+    diameter: 'DN1200', material: '钢筋混凝土管', designFlow: '4.60 m³/s', pressure: '0.16 MPa', radius: 0.72,
+    switchable: true, points: [[-46, 7.6, 40], [-46, 7.6, 58], [-58, 7.6, 58]]
+  },
+  {
+    id: 'pipe-overflow-a', name: '溢流管 · 前段', code: 'O-DN600-A', type: 'overflow',
     diameter: 'DN600', material: 'HDPE 双壁波纹管', designFlow: '0.95 m³/s', pressure: '0.10 MPa', radius: 0.38,
-    points: [[-62, 7.6, 10], [-74, 7.6, 10], [-74, 7.6, 48], [-62, 7.6, 48], [-62, 7.6, 64]]
+    switchable: true, points: [[-62, 7.6, 10], [-74, 7.6, 10], [-74, 7.6, 48]]
+  },
+  {
+    id: 'pipe-overflow-b', name: '溢流管 · 后段', code: 'O-DN600-B', type: 'overflow',
+    diameter: 'DN600', material: 'HDPE 双壁波纹管', designFlow: '0.95 m³/s', pressure: '0.10 MPa', radius: 0.38,
+    switchable: true, points: [[-74, 7.6, 48], [-62, 7.6, 48], [-62, 7.6, 64]]
   }
 ];

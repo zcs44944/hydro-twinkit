@@ -1,7 +1,7 @@
 <template>
   <!-- 演示视图：消费可复用组件 HydroTwinViewer，并在其上层装配业务面板 -->
   <HydroTwinViewer
-    ref="viewerRef"
+    :ref="controller.viewerRef"
     class="dashboard-viewer"
     :scenario="controller.scenario"
     :config="controller.sceneConfig"
@@ -10,6 +10,7 @@
     :active-view="controller.activeView.value"
     :layer-visibility="controller.layerState"
     :entity-visibility="controller.facilityState"
+    :entity-states="controller.entityState"
     :measure-mode="controller.measureMode.value"
     @select="controller.onSelect"
     @stats="controller.onStats"
@@ -17,7 +18,28 @@
     @measure-hint="controller.onMeasureHint"
   />
 
-  <aside class="panel-col panel-col--left">
+  <DemoTourBar
+    :index="controller.tourIndex.value"
+    :total="controller.navItems.length"
+    :title="controller.activeNavItem.value.demo.title"
+    :desc="controller.activeNavItem.value.demo.desc"
+    @step="controller.stepDemo"
+  />
+
+  <button
+    class="sidebar-toggle sidebar-toggle--left"
+    :class="{ 'is-collapsed': controller.leftCollapsed.value }"
+    :title="controller.leftCollapsed.value ? '展开左侧面板' : '收起左侧面板'"
+    @click="controller.toggleSidebar('left')"
+  >{{ controller.leftCollapsed.value ? '›' : '‹' }}</button>
+  <button
+    class="sidebar-toggle sidebar-toggle--right"
+    :class="{ 'is-collapsed': controller.rightCollapsed.value }"
+    :title="controller.rightCollapsed.value ? '展开右侧面板' : '收起右侧面板'"
+    @click="controller.toggleSidebar('right')"
+  >{{ controller.rightCollapsed.value ? '‹' : '›' }}</button>
+
+  <aside class="panel-col panel-col--left" :class="{ 'is-collapsed': controller.leftCollapsed.value }">
     <WeatherPanel
       :period="controller.weatherPeriod.value"
       :periods="controller.weatherPeriods"
@@ -39,7 +61,7 @@
     />
   </aside>
 
-  <aside class="panel-col panel-col--right">
+  <aside class="panel-col panel-col--right" :class="{ 'is-collapsed': controller.rightCollapsed.value }">
     <RightSidebar :metrics="controller.metrics.value" :unit-rows="controller.unitRows.value" />
   </aside>
 
@@ -55,18 +77,27 @@
     :extra-legend="controller.extraLegend"
     :facilities="controller.facilities"
     :pipelines="controller.pipelines"
+    :entity-state="controller.entityState"
     @close="controller.closePopover"
     @toggle-layer="controller.toggleLayer"
     @toggle-facility="controller.toggleFacility"
     @set-measure="controller.setMeasureMode"
     @pick="controller.pick"
+    @toggle-entity="controller.toggleEntity"
+    @reset-states="controller.resetEntityStates"
   />
 
   <DetailCard
     :item="selectedItem"
     :rows="selectedRows"
     :status="selectedStatus"
+    :switchable="!!selectedItem?.switchable"
+    :is-on="selectedItem ? controller.isEntityOn(selectedItem.id) : true"
+    :metrics="controller.metrics.value"
+    :kind="controller.selected.value?.kind"
     @close="controller.clearSelection"
+    @toggle-entity="controller.toggleEntity"
+    @focus="controller.focusSelected"
   />
 
   <ViewDock
@@ -88,6 +119,7 @@
 <script setup>
 import { computed } from 'vue';
 import { HydroTwinViewer } from '../twin/index.js';
+import DemoTourBar from '../ui/components/DemoTourBar.vue';
 import WeatherPanel from '../ui/components/WeatherPanel.vue';
 import ScenarioPanel from '../ui/components/ScenarioPanel.vue';
 import RightSidebar from '../ui/components/RightSidebar.vue';

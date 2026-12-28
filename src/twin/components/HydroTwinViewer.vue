@@ -32,6 +32,8 @@ const props = defineProps({
   layerVisibility: { type: Object, default: () => ({}) },
   /** 单体显隐映射 { [entityId]: boolean } */
   entityVisibility: { type: Object, default: () => ({}) },
+  /** 单体功能启停映射 { [entityId]: boolean } */
+  entityStates: { type: Object, default: () => ({}) },
   /** 测量模式：'distance' | 'elevation' | null */
   measureMode: { type: String, default: null }
 });
@@ -81,6 +83,7 @@ onMounted(() => {
       scenario: props.scenario,
       config: props.config,
       builders: props.builders,
+      entityStates: props.entityStates,
       callbacks: {
         onSelect: (data) => emit('select', data),
         onStats: (stats) => emit('stats', stats),
@@ -92,6 +95,7 @@ onMounted(() => {
     labels = new FloatingLabels(labelsEl.value, props.scenario.labels || [], conditionSnapshot);
     applyLayerVisibility(props.layerVisibility);
     applyEntityVisibility(props.entityVisibility);
+    engine.value.setEntityStates(props.entityStates);
     applyCondition(activeConditionId, props.rainOverride);
     if (props.activeView) engine.value.flyTo(props.activeView);
     if (props.measureMode) engine.value.setMeasureMode(props.measureMode);
@@ -118,6 +122,7 @@ watch(() => props.rainOverride, (rain) => {
 watch(() => props.activeView, (key) => { if (key) engine.value?.flyTo(key); });
 watch(() => props.layerVisibility, applyLayerVisibility, { deep: true });
 watch(() => props.entityVisibility, applyEntityVisibility, { deep: true });
+watch(() => props.entityStates, (states) => engine.value?.setEntityStates(states), { deep: true });
 watch(() => props.measureMode, (mode) => engine.value?.setMeasureMode(mode));
 
 defineExpose({
@@ -129,6 +134,7 @@ defineExpose({
   resetCamera: () => engine.value?.flyTo(props.scenario.defaultViewId || 'overview'),
   setLayerVisible: (id, on) => { engine.value?.setLayerVisible(id, on); labels?.setLayerVisible(id, on); },
   setEntityVisible: (id, on) => engine.value?.setEntityVisible(id, on),
+  setEntityState: (id, on) => engine.value?.setEntityState(id, on),
   setMeasureMode: (mode) => engine.value?.setMeasureMode(mode),
   select: (id, kind) => engine.value?.select(id, kind),
   clearSelection: () => engine.value?.clearSelection(),

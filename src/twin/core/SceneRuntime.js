@@ -83,6 +83,8 @@ export class SceneRuntime {
       screenSpacePanning: cfg.screenSpacePanning
     });
     this.flyTween = null;
+    // 用户手动拖拽时立即接管相机，不与视角飞行补间打架
+    this.controls.addEventListener('start', () => { this.flyTween = null; });
   }
 
   _initLighting() {
@@ -142,8 +144,10 @@ export class SceneRuntime {
     if (this.flyTween) {
       const tw = this.flyTween;
       tw.t = Math.min(1, tw.t + dt / tw.duration);
-      const k = tw.t < 0.5 ? 4 * tw.t ** 3 : 1 - (-2 * tw.t + 2) ** 3 / 2;
+      // easeInOutQuint：起步与收尾更柔和，中段流畅
+      const k = tw.t < 0.5 ? 16 * tw.t ** 5 : 1 - (-2 * tw.t + 2) ** 5 / 2;
       this.camera.position.lerpVectors(tw.startPos, tw.endPos, k);
+      this.camera.position.y += Math.sin(tw.t * Math.PI) * tw.arc;
       this.controls.target.lerpVectors(tw.startTarget, tw.endTarget, k);
       if (tw.t >= 1) this.flyTween = null;
     }
@@ -165,11 +169,14 @@ export class SceneRuntime {
 
   flyTo(preset) {
     if (!preset) return false;
+    const startPos = this.camera.position.clone();
+    const endPos = new THREE.Vector3(...preset.position);
     this.flyTween = {
-      startPos: this.camera.position.clone(),
-      endPos: new THREE.Vector3(...preset.position),
+      startPos,
+      endPos,
       startTarget: this.controls.target.clone(),
       endTarget: new THREE.Vector3(...preset.target),
+      arc: Math.min(14, startPos.distanceTo(endPos) * 0.08),
       t: 0,
       duration: this.config.camera.flyDuration
     };
