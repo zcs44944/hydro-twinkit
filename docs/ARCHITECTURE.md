@@ -1,0 +1,51 @@
+# 架构与模块边界
+
+HydroTwinKit 按「默认配置 → 领域数据 → 可复用三维组件库 → 演示看板 → 应用外壳」单向分层，核心目标是**三维能力可脱离演示站独立复用**，且新增工况、设施或页面时改动面最小。
+
+```mermaid
+flowchart TD
+  A["src/App.vue<br/>外壳：顶栏 / 导航 / 视图切换"] --> B["src/views/OperationDashboard.vue<br/>演示看板（消费方）"]
+  B --> C["src/ui/useDashboardController.js<br/>看板状态与事件编排"]
+  B --> D["src/twin/components/HydroTwinViewer.vue<br/>★ 可复用 Vue 组件"]
+  C -->|props 下发| D
+  D -->|events 上报| C
+  D --> E["src/twin/TwinEngine.js<br/>引擎门面"]
+  E --> F["core：SceneRuntime / LayerRegistry / Interactions"]
+  E --> G["builders：terrain / water / structures / pipelines / rain"]
+  E --> H["geometry / materials / loaders"]
+  F & G & H --> I["Three.js + WebGL"]
+  D & E & F & G --> J["src/config 默认配置"]
+  C & D & E --> K["src/domain 示例场景数据 + 校验"]
+```
+
+## 各层职责
+
+| 目录 | 职责 | 是否依赖 Three.js | 是否依赖 Vue |
+| --- | --- | :---: | :---: |
+| `src/config` | 站点品牌、渲染/相机/光照参数、图层、视角、介质配色等默认值 | 否 | 否 |
+| `src/domain` | 示例场景的设施、管线、工况、标注、场地拓扑数据与 Schema 校验 | 否 | 否 |
+| `src/twin` | 可复用三维组件库：组件、引擎门面、运行时、构建器、材质与模型加载器 | 是 | 仅 `HydroTwinViewer.vue` 与 `index.js` |
+| `src/ui` | 演示看板的状态控制器与通用面板组件 | 否 | 是 |
+| `src/views` | 页面层与页面注册表 | 否 | 是 |
+
+依赖方向严格单向：`config ← domain ← twin ← ui / views ← App.vue`。领域层永远不引入渲染对象，渲染层不直接读取演示 UI 状态。
+
+## 可复用组件契约（`src/twin/components/HydroTwinViewer.vue`）
+
+- **输入 props**：`scenario`（数据）、`config`（渲染参数覆盖）、`builders`（自定义构建器覆盖）、`condition`、`rainOverride`、`activeView`、`layerVisibility`、`entityVisibility`、`measureMode`。
+- **输出 events**：`ready`、`update:condition`、`select`、`stats`、`measure`、`measure-hint`、`error`。
+- **暴露方法（defineExpose）**：`setCondition`、`setRainOverride`、`flyTo`、`resetCamera`、`setLayerVisible`、`setEntityVisible`、`setMeasureMode`、`select`、`clearSelection`、`loadFacilityModel`、`getEngine`、`getConditionSnapshot`。
+- **布局自适应**：`SceneRuntime` 通过 `ResizeObserver` 监听组件根节点尺寸，而非写死 `window.innerWidth`；`FloatingLabels` 按容器矩形投影，因此组件可放在任意尺寸的 Vue 页面里。
+
+## 关键设计说明
+
+1. **单一数据源**：图层与实体可见性统一由 `LayerRegistry` 维护；`SceneInteractions` 射线拾取时按对象父链 `visible` 过滤，避免隐藏图层仍被点中。
+2. **构建器契约**：`terrain` / `vegetation` 返回 `Object3D`，`water` / `structures` / `pipelines` / `rain` 返回 `{ group, pickables?, update?, dispose? }`。`TwinEngine` 只依赖这个契约，外部项目可通过 `builders` prop 注入自定义实现。
+3. **JS/GLSL 同源**：`domain/site.data.js` 中的 `SITE_TOPOLOGY` 同时驱动 `geometry/spatial.js` 的 JS 高程函数与 GLSL 水面裁切函数，避免岸线错位穿模。
+4. **按需加载**：`GlbAssetLoader` 动态 `import()` Three.js 的 `GLTFLoader`，仅在设施配置了 `modelUrl` 时产生网络请求与额外分包。
+5. **完整销毁**：`onUnmounted` 中释放 `ResizeObserver`、事件监听、控制器循环、几何与材质、`WebGLRenderer`，适合在路由切换或条件渲染中反复挂载。
+
+## 构建产物
+
+- `npm run build`：面向 GitHub Pages 的完整演示站（`dist/`，相对路径 `base: './'`）。
+- `npm run build:lib`：面向其他 Vue 3 项目的 ESM 组件库（`dist-lib/hydro-twinkit.es.js` + `hydro-twinkit.css`），`vue`、`three` 作为 peer dependency 外置。

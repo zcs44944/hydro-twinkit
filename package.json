@@ -1,0 +1,28 @@
+{
+  "name": "hydro-twinkit",
+  "private": true,
+  "version": "0.1.0",
+  "description": "HydroTwinKit · 可复用的 Vue 3 水工三维数字孪生组件与演示平台（纯前端静态，适配 GitHub Pages）",
+  "type": "module",
+  "exports": {
+    ".": "./src/twin/index.js"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "build:lib": "vite build --config vite.lib.config.js",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "three": "^0.188.0",
+    "vue": "^3.5.48"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.4",
+    "vite": "^6.3.5"
+  },
+  "peerDependencies": {
+    "three": ">=0.160.0",
+    "vue": "^3.3.0"
+  }
+}

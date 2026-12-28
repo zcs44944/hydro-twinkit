@@ -1,0 +1,67 @@
+# 迭代路线规划（优化版）
+
+对原始六阶段规划做了三处关键修正：
+
+1. **品牌与命名具体化**：项目定名 `HydroTwinKit（水工数字孪生套件）`，演示场景为「泵站 + 十孔泄水闸 + 进出水渠 + 管网」，避免「水利枢纽数字孪生信息化平台」这类通用名不利于传播与二创。
+2. **技术路线落地化**：原规划写「Cesium / Mars3D + Vite」，但真实 GIS 底图通常依赖 Ion Token 或外网瓦片，不利于国内 GitHub Pages 演示与零门槛复用。本版采用 **Vue 3 + Vite + Three.js + 程序化几何/纹理**，免密钥、零外部贴图即可跑通；需要真实地理底图时，可通过 `builders` 覆盖接口接入 Cesium/Mars3D 适配层，而不推翻现有业务面板。
+3. **目标可验收化**：每个阶段都落到具体文件与验收标准，并明确「组件库能力」与「演示站内容」的边界。
+
+---
+
+## 阶段一 · 工程底座与组件契约（已完成）
+
+| 项 | 内容 |
+| --- | --- |
+| 交付 | `vite.config.js`（`base: './'`）、`public/.nojekyll`、`.github/workflows/deploy.yml`、`src/twin/core/SceneRuntime.js`、`src/twin/components/HydroTwinViewer.vue` |
+| 能力 | 容器自适应画布、相机轨道漫游/缩放/平移/复位、光照与天空、ResizeObserver、FPS/DrawCalls 监控 |
+| 验收 | `npm run build` 产物在 GitHub Pages 仓库子路径可正常加载；`npm run build:lib` 产出独立 ESM 组件库 |
+
+## 阶段二 · 水工构件与拾取（已完成初始版）
+
+| 项 | 内容 |
+| --- | --- |
+| 交付 | `src/twin/builders/structures.js`、`src/twin/core/Interactions.js`、`src/twin/core/LayerRegistry.js`、`src/domain/facilities.data.js` |
+| 能力 | 程序化泵站厂房、3 台机组、十孔闸、两条进水渠、检修阀、检查井、管理站；射线拾取、选中高亮、详情参数卡、单体显隐 |
+| 验收 | 点击任一单体显示编号与设计参数；图层面板可独立开关泵站、闸室、渠道等；隐藏对象不再被点中 |
+| 扩展点 | 在设施数据中设置 `modelUrl` 由 `GlbAssetLoader` 按需加载 glb/glTF 替换程序化占位几何 |
+
+## 阶段三 · 管网拓扑与流向（已完成初始版）
+
+| 项 | 内容 |
+| --- | --- |
+| 交付 | `src/twin/builders/pipelines.js`、`src/domain/pipelines.data.js`、`src/config/visual.config.js` |
+| 能力 | 输水/排水/溢流三类介质配色、管径驱动粗细、管道支墩与法兰、滚动流向纹理 + 移动箭头、拐点节点光晕、管线拾取与参数展示 |
+| 验收 | 不同介质与管径视觉可区分；工况流速变化时流向动画同步增减速；检修工况隔离段高亮 |
+
+## 阶段四 · 工况模拟与指标联动（已完成初始版）
+
+| 项 | 内容 |
+| --- | --- |
+| 交付 | `src/domain/conditions.data.js`、`src/ui/useDashboardController.js`、`src/views/OperationDashboard.vue` |
+| 能力 | 正常输水 / 小流量 / 泄洪排涝 / 检修关阀四种工况；水位、闸门开度、机组启停、阀门隔离、雨幕、预警色的联动；上下游水位、扬程、效率、流量、机组状态与运行提示面板 |
+| 验收 | 切换工况后三维与指标面板同步变化；雨量档位可覆盖工况默认降雨；所有数据均标为前端模拟 |
+
+## 阶段五 · 体验优化与测量工具（已完成初始版，持续迭代）
+
+| 项 | 内容 |
+| --- | --- |
+| 交付 | `src/twin/core/Interactions.js`（测量）、`src/config/visual.config.js`（视角与图例）、`src/ui/components/ToolPopover.vue` |
+| 能力 | 距离与高程测量、4 组预设视角平滑飞行、图层管理、图例、设施与管线清单 |
+| 待迭代 | 大量 glb 资产的 Draco/Meshopt 压缩与合批；地形 DEM / 真实影像瓦片适配器；移动端交互适配 |
+
+## 阶段六 · 文档、复用与开源发布（已完成）
+
+| 项 | 内容 |
+| --- | --- |
+| 交付 | `README.md`、`docs/ARCHITECTURE.md`、`docs/DATA_SCHEMA.md`、`docs/SECOND_CREATION.md`、本规划文档、`vite.lib.config.js` |
+| 能力 | 其他 Vue 3 项目可直接引入 `<HydroTwinViewer>` 或插件；Schema 校验与二创指南降低上手成本；Actions 自动部署 Pages |
+| 验收 | 仅修改 `src/config` 与 `src/domain` 即可换成另一套工程场景，无需改动 `src/twin` |
+
+---
+
+## 后续可拓展方向（按价值排序）
+
+1. **真实工程数据导入**：把 `scenario` 改为从静态 JSON / GeoJSON 加载，配一份字段映射脚本，复用同一渲染器展示实际泵站与管网。
+2. **GIS 底图适配**：新增 `builders.terrain` 的 Cesium/Mars3D 实现，保留 `LayerRegistry` 与交互契约。
+3. **水力计算解耦**：在 `domain` 层引入轻量水力学公式（如泵站扬程-流量曲线、管网水头损失），由纯前端模拟升级为前端可解释计算，仍不接后端。
+4. **多视图页面**：在 `config/site.config.js` 启用新导航项，并在 `views/viewRegistry.js` 注册新视图，复用同一 `HydroTwinViewer` 实例或独立场景。
