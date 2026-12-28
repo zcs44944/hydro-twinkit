@@ -72,7 +72,7 @@ flowGate: {
 }
 ```
 
-例如关闭 `pump-outlet-1` 后，`pipe-supply-out-1` 立即断流，进一步导致依赖它的 `pipe-supply-branch-a/b` 断流；而 `pipe-supply-main-a` 声明为 `mode: 'any'` 并依赖三个出水连接管，因此只要 2# 或 3# 出水口仍开启，干管继续过流。引擎将求解结果传给 `pipelines.update()`，管段水流、气泡与隔离色平滑过渡。`getDependentPipelines(id, PIPELINES)` 可查询某设备开关影响的全部管段，用于详情卡展示。
+例如关闭 `pump-outlet-1` 后，`pipe-supply-out-1`、左翼汇流管与支管引水管立即断流，并进一步导致 `pipe-supply-branch-a/b` 断流；而 `pipe-supply-main-a` 声明为 `mode: 'any'` 并依赖 2# 出水连接管与左右汇流管，因此只要 2# 或 3# 出水口仍开启，输水干管继续过流。引擎将求解结果传给 `pipelines.update()`，管段水流、气泡与隔离色平滑过渡。`getDependentPipelines(id, PIPELINES)` 可查询某设备开关影响的全部管段，用于详情卡展示；`validateNetworkConnectivity()` 在启动期校验管段端点是否首尾对齐，避免断头管段。
 
 ## Condition（工况）
 

@@ -38,7 +38,7 @@
         class="detail-card__switch"
         :class="{ 'is-off': manualOn === false }"
         @click="$emit('toggle-entity', item.id)"
-      >{{ manualOn === false ? '● 已关闭 · 点击开启' : '● 运行中 · 点击关闭' }}</button>
+      >{{ manualOn === false ? '● 已关闭 · 点击开启' : '● 已开启 · 点击关闭' }}</button>
       <button class="detail-card__locate" @click="$emit('focus', item.id, kind)">
         ⌖ 定位到此构件
       </button>

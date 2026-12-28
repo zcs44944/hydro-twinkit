@@ -15,11 +15,25 @@ const ISOLATE_COLOR = new THREE.Color(0xc27a2c);
 const VALVE_ON_COLOR = new THREE.Color(0xf59e0b);
 const VALVE_OFF_COLOR = new THREE.Color(0xd97706);
 
-function buildCurve(points) {
+/** 将折线拐点转为二次贝塞尔圆角，生成连续平顺的真实弯管 */
+function buildCurve(points, radius = 0.6) {
   const path = new THREE.CurvePath();
-  for (let i = 0; i < points.length - 1; i++) {
-    path.add(new THREE.LineCurve3(new THREE.Vector3(...points[i]), new THREE.Vector3(...points[i + 1])));
+  const verts = points.map((p) => new THREE.Vector3(...p));
+  if (verts.length < 2) return path;
+  let cursor = verts[0].clone();
+  for (let i = 1; i < verts.length - 1; i++) {
+    const prev = verts[i - 1], curr = verts[i], next = verts[i + 1];
+    const dIn = curr.clone().sub(prev), dOut = next.clone().sub(curr);
+    const rIn = Math.min(radius * 2.6, dIn.length() * 0.35);
+    const rOut = Math.min(radius * 2.6, dOut.length() * 0.35);
+    const a = curr.clone().addScaledVector(dIn.normalize(), -rIn);
+    const b = curr.clone().addScaledVector(dOut.normalize(), rOut);
+    if (cursor.distanceTo(a) > 0.01) path.add(new THREE.LineCurve3(cursor, a));
+    path.add(new THREE.QuadraticBezierCurve3(a, curr, b));
+    cursor = b;
   }
+  const end = verts[verts.length - 1];
+  if (cursor.distanceTo(end) > 0.01) path.add(new THREE.LineCurve3(cursor, end));
   return path;
 }
 
@@ -86,7 +100,7 @@ export function createPipeNetwork(pipelines = []) {
   pipelines.forEach((pipe) => {
     const style = PIPE_MEDIUM_STYLES[pipe.type] || { color: '#3fb8ff', flow: '#9ce8ff' };
     const pts = pipe.points.map((p) => new THREE.Vector3(...p));
-    const curve = buildCurve(pipe.points);
+    const curve = buildCurve(pipe.points, pipe.radius);
     const length = curve.getLength();
     const segments = Math.max(28, Math.floor(length * 1.6));
 
@@ -156,24 +170,27 @@ export function createPipeNetwork(pipelines = []) {
       const t = Math.min(1, d / length);
       const p = curve.getPointAt(t);
       const tan = curve.getTangentAt(t);
-      const flange = new THREE.Mesh(new THREE.TorusGeometry(pipe.radius * 1.03, 0.07, 6, 16), MAT.trim);
+      const flange = new THREE.Mesh(new THREE.TorusGeometry(pipe.radius * 1.02, 0.045, 6, 16), MAT.trim);
       flange.position.copy(p);
       flange.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tan.normalize());
       group.add(flange);
     }
 
-    // 拐点弯头：壳体与内水芯连续过渡
+    // 拐点已由圆角弯管连续过渡，仅加金属管箍作为接头标识
     pts.forEach((p, idx) => {
       if (idx === 0 || idx === pts.length - 1) return;
-      const elbow = new THREE.Mesh(new THREE.SphereGeometry(pipe.radius, 14, 10), shellMat);
-      elbow.position.copy(p);
-      elbow.renderOrder = 4;
-      group.add(elbow);
-      const waterElbow = new THREE.Mesh(new THREE.SphereGeometry(pipe.radius * 0.74, 12, 10), waterMat);
-      waterElbow.position.copy(p);
-      waterElbow.renderOrder = 3;
-      waterElbow.userData.ignorePick = true;
-      group.add(waterElbow);
+      let bestT = 0, bestD = Infinity;
+      for (let s = 0; s <= 40; s++) {
+        const t = s / 40;
+        const d = curve.getPointAt(t).distanceToSquared(p);
+        if (d < bestD) { bestD = d; bestT = t; }
+      }
+      const cp = curve.getPointAt(bestT);
+      const tan = curve.getTangentAt(bestT).normalize();
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(pipe.radius * 1.02, 0.05, 6, 16), MAT.trim);
+      collar.position.copy(cp);
+      collar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tan);
+      group.add(collar);
     });
   });
 

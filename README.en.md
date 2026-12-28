@@ -49,13 +49,13 @@ Closing outlet #1 rotates its butterfly valve disc, drops the flap gate, and smo
 
 ![Flood discharge](docs/assets/preview-flood.png)
 
-Under heavy-rain alert conditions, all ten gate bays ease open with synchronized hoist stems, all three pumps engage, and stilling-basin turbulence intensifies. Every bay can still be operated individually.
+Under heavy-rain alert conditions, all ten gate bays ease open with synchronized hoist stems, spillway jets pour through each opening, all three pumps engage, and stilling-basin turbulence intensifies. Every bay can still be operated individually — closing a bay removes its jet immediately.
 
 **6. Facility & Pipe Catalog · Per-Item Switching**
 
 ![Catalog](docs/assets/preview-catalog.png)
 
-Browse all hydraulic structures and 11 pipe segments in one list, inspect details, toggle each item independently, or reset all device states.
+Browse all hydraulic structures and 15 interconnected pipe segments in one list, inspect details, toggle each item independently, or reset all device states.
 
 </details>
 
@@ -75,7 +75,7 @@ The demo scene models a typical pumping station hub: a main pump house, 3 vertic
 | --- | --- |
 | **Reusable Vue component** | `src/twin/` exports `<HydroTwinViewer>`, `HydroTwinPlugin` and `TwinEngine` with a standard props / events / defineExpose contract and container-aware sizing |
 | **Data-driven scenario** | Inject `facilities`, `pipelines`, `conditions`, `labels`, `layers` and `views` via `scenario`; schema validation at startup |
-| **Fine-grained entities** | Individual pump units, discharge outlets, 10 sluice bays, 11 pipe segments, valves and sensors — each selectable and switchable |
+| **Fine-grained entities** | Individual pump units, discharge outlets, 10 sluice bays, 15 fully connected pipe segments, valves and sensors — each selectable and switchable |
 | **Declarative flow topology** | Pipes declare `flowGate` dependencies on devices and upstream segments; closing an outlet, pump or valve automatically stops connected and downstream flow |
 | **Realistic water rendering** | GLSL turbulent pipe cores inside translucent shells with fine bubbles; fBm wind waves and noise-modulated shore foam; smooth acceleration/deceleration on switching |
 | **Equipment animation** | Eased gate lifting with hoist stems, butterfly valve rotation and flap gates, handwheel motion, and inertial pump rotor spin-up/down |

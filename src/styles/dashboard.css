@@ -394,9 +394,9 @@
 .catalog-row { display: flex; gap: 4px; align-items: stretch; }
 .catalog-row .catalog-item { flex: 1; min-width: 0; }
 .catalog-switch {
-  width: 28px; flex: none; border: 1px solid rgba(76, 216, 255, 0.45);
+  width: 40px; flex: none; border: 1px solid rgba(76, 216, 255, 0.45);
   background: rgba(24, 110, 168, 0.65); color: #eafaff;
-  font-size: 10px; border-radius: 2px; cursor: pointer; font-family: inherit;
+  font-size: 9px; border-radius: 2px; cursor: pointer; font-family: inherit;
 }
 
 @media (max-width: 1360px), (max-width: 1050px) {
@@ -404,3 +404,23 @@
   .sidebar-toggle--right { right: 246px; }
   .tour-bar { max-width: calc(100vw - 480px); }
 }
+
+/* ── 平台统一滚动条：覆盖详情卡、清单及所有可滚动面板 ─────── */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(86, 214, 255, 0.7) rgba(7, 28, 53, 0.52);
+}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track {
+  background: rgba(6, 24, 46, 0.55);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(92, 214, 252, 0.82), rgba(32, 118, 180, 0.82));
+  border: 1px solid rgba(130, 226, 255, 0.36);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #79e6ff, #2fa6e0);
+}
+::-webkit-scrollbar-corner { background: transparent; }

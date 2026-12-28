@@ -62,7 +62,7 @@
             :class="{ 'is-off': entityState[f.id] === false }"
             :title="`${entityState[f.id] === false ? '开启' : '关闭'} ${f.name}`"
             @click="$emit('toggle-entity', f.id)"
-          >{{ entityState[f.id] === false ? '关' : '开' }}</button>
+          >{{ entityState[f.id] === false ? '开启' : '关闭' }}</button>
         </div>
       </div>
       <div class="popover__sub">管网管段（可逐段启停）</div>
@@ -76,7 +76,7 @@
             :class="{ 'is-off': entityState[p.id] === false }"
             :title="`${entityState[p.id] === false ? '开启' : '关闭'} ${p.name}`"
             @click="$emit('toggle-entity', p.id)"
-          >{{ entityState[p.id] === false ? '关' : '开' }}</button>
+          >{{ entityState[p.id] === false ? '开启' : '关闭' }}</button>
         </div>
       </div>
     </template>

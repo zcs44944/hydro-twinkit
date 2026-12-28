@@ -33,6 +33,26 @@ export function validatePipeline(pipeline) {
   return errors;
 }
 
+/** 校验管网端点是否与其它管段端点或设施对齐（排查断头管段） */
+export function validateNetworkConnectivity(facilities = [], pipelines = []) {
+  const planDist = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+  const endpoints = pipelines.flatMap((p) => [p.points[0], p.points[p.points.length - 1]]);
+  const warnings = [];
+  pipelines.forEach((p) => {
+    [['起点', p.points[0]], ['终点', p.points[p.points.length - 1]]].forEach(([label, pt]) => {
+      const pipeHit = endpoints.some((e) => e !== pt && planDist(pt, e) <= 0.6);
+      const facilityHit = facilities.some((f) => (
+        Math.abs(pt[0] - f.position[0]) <= (f.size?.[0] ?? 0) / 2 + 0.6 &&
+        Math.abs(pt[2] - f.position[2]) <= (f.size?.[2] ?? 0) / 2 + 0.6
+      ));
+      if (!pipeHit && !facilityHit) {
+        warnings.push(`管线[${p.id}]: ${label} (${pt.join(', ')}) 未与任何管段端点或设施对齐`);
+      }
+    });
+  });
+  return warnings;
+}
+
 /** 校验整套领域数据，返回带实体 id 前缀的错误列表 */
 export function validateDomainData(facilities, pipelines, labels = []) {
   const facilityErrors = facilities.flatMap((f) =>
@@ -44,7 +64,10 @@ export function validateDomainData(facilities, pipelines, labels = []) {
   const labelErrors = labels
     .filter((l) => !VALID_LAYERS.has(l.layer))
     .map((l) => `标注[${l.id || '?'}]: layer 未注册：${l.layer}`);
-  return [...facilityErrors, ...pipelineErrors, ...labelErrors];
+  return [
+    ...facilityErrors, ...pipelineErrors, ...labelErrors,
+    ...validateNetworkConnectivity(facilities, pipelines)
+  ];
 }
 
 /** 构建 id → 实体 索引，供详情卡、拾取、标注与显隐控制复用 */

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import {
   WATER_VERT, WATER_FRAG, CHANNEL_WATER_VERT, CHANNEL_WATER_FRAG,
-  PIPE_WATER_VERT, PIPE_WATER_FRAG
+  PIPE_WATER_VERT, PIPE_WATER_FRAG,
+  SPILLWAY_VERT, SPILLWAY_FRAG
 } from '../geometry/shaders.js';
 
 /** 库区 / 河道水面材质工厂 */
@@ -55,6 +56,25 @@ export function createChannelWaterMaterial(colorA = '#145d6b', colorB = '#3d97a1
     side: THREE.DoubleSide,
     vertexShader: CHANNEL_WATER_VERT,
     fragmentShader: CHANNEL_WATER_FRAG
+  });
+}
+
+/** 闸孔泄流水舌材质工厂（每孔独立开度 uniform） */
+export function createSpillwayMaterial(width = 6.0) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uFlowSpeed: { value: 1 },
+      uOpen: { value: 0 },
+      uWidth: { value: width },
+      uUpLevel: { value: 5.6 },
+      uDownLevel: { value: 1.98 }
+    },
+    vertexShader: SPILLWAY_VERT,
+    fragmentShader: SPILLWAY_FRAG,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide
   });
 }
 

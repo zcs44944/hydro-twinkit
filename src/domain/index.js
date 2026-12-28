@@ -18,7 +18,7 @@ export {
 } from './conditions.data.js';
 export {
   validateFacility, validatePipeline, validateDomainData, buildEntityIndex, lookupEntity,
-  isEntityOn, resolvePipelineFlow, getDependentPipelines
+  isEntityOn, resolvePipelineFlow, getDependentPipelines, validateNetworkConnectivity
 } from './schemas.js';
 
 export const ENTITY_INDEX = buildEntityIndex(FACILITIES, PIPELINES, FLOAT_LABELS);

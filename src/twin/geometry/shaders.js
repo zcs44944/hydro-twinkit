@@ -230,6 +230,55 @@ export const CHANNEL_WATER_FRAG = /* glsl */ `
   }
 `;
 
+/** 闸孔泄流水舌着色器（随闸门开度形成抛物水舌与翻花白沫） */
+export const SPILLWAY_VERT = /* glsl */ `
+  uniform float uOpen;
+  uniform float uWidth;
+  uniform float uUpLevel;
+  uniform float uDownLevel;
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    float t = uv.y; // 0 = 闸门底缘，1 = 下游消力池
+    float startY = max(uDownLevel + 0.25, -0.6 + uOpen * 5.4 + 0.35);
+    float endY = uDownLevel + 0.05;
+    float x = (uv.x - 0.5) * uWidth * (0.85 + uOpen * 0.15);
+    float y = mix(startY, endY, t * t * 0.72 + t * 0.28);
+    float z = mix(0.95, 11.2, pow(t, 0.85));
+    vec3 pos = vec3(x, y, z);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+  }
+`;
+
+export const SPILLWAY_FRAG = /* glsl */ `
+  uniform float uTime;
+  uniform float uFlowSpeed;
+  uniform float uOpen;
+  varying vec2 vUv;
+
+  ${NOISE_GLSL}
+
+  void main() {
+    if (uOpen < 0.04) discard;
+    float t = uTime * (0.2 + uFlowSpeed * 0.9);
+    vec2 p = vec2(vUv.x * 7.0, vUv.y * 9.0);
+    float n1 = fbm(p - vec2(0.0, t * 2.8));
+    float n2 = fbm(p * 2.1 - vec2(0.2, t * 4.6));
+    float streak = smoothstep(0.42, 0.86, n1 * 0.6 + n2 * 0.5);
+    float foam = smoothstep(0.55, 0.92, n2) * (0.35 + 0.65 * vUv.y);
+
+    vec3 deep = vec3(0.16, 0.48, 0.55);
+    vec3 bright = vec3(0.74, 0.92, 0.93);
+    vec3 col = mix(deep, bright, clamp(streak * 0.72 + foam * 0.55, 0.0, 1.0));
+
+    float edge = smoothstep(0.0, 0.13, vUv.x) * smoothstep(1.0, 0.87, vUv.x);
+    float topFade = smoothstep(0.0, 0.12, vUv.y);
+    float alpha = (0.42 + streak * 0.36 + foam * 0.22) * edge * topFade * smoothstep(0.04, 0.2, uOpen);
+    alpha *= (1.0 - smoothstep(0.92, 1.0, vUv.y) * 0.35);
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
 /** 透明管道内部水芯着色器（湍流、涡旋、微气泡与菲涅尔水柱感） */
 export const PIPE_WATER_VERT = /* glsl */ `
   varying vec2 vUv;

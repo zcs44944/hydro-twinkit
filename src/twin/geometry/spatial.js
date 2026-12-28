@@ -88,6 +88,11 @@ export function terrainHeight(x, z) {
     h = lerp(h, forebay.bottom, m * 0.85);
   }
 
+  // 闸室与消力池河槽开挖至底板以下，避免地形穿入闸孔、遮挡泄流水舌
+  const gateX = smoothstep(-16, -6, x) * (1 - smoothstep(78, 90, x));
+  const gateZ = smoothstep(-12, -6, z) * (1 - smoothstep(20, 30, z));
+  h = lerp(h, -2.8, gateX * gateZ);
+
   return h;
 }
 
