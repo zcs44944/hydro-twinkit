@@ -27,7 +27,7 @@ export const LAYER_DEFINITIONS = [
   { id: 'terrain', name: '地形与道路', defaultOn: true, desc: '数字高程地形、护坡与场区道路' },
   { id: 'water', name: '河湖水面', defaultOn: true, desc: '上下游水体及水位联动效果' },
   { id: 'structures', name: '水工建筑物', defaultOn: true, desc: '泵站、进水渠、泄水闸、阀门与检查井' },
-  { id: 'pipes', name: '管网与节点', defaultOn: true, desc: '输水 / 排水 / 溢流管线与流向动画' },
+  { id: 'pipes', name: '管网与节点', defaultOn: true, desc: '输水 / 排水 / 溢流管线与湍流水流' },
   { id: 'vegetation', name: '绿化植被', defaultOn: true, desc: '实例化树木与场地绿化' },
   { id: 'labels', name: '三维标注', defaultOn: true, desc: 'DOM 投影浮动数据标签' }
 ];

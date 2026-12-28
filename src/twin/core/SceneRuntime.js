@@ -127,14 +127,16 @@ export class SceneRuntime {
       if (!this.running) return;
       this._frameId = requestAnimationFrame(loop);
       const now = performance.now();
-      const dt = Math.min((now - this.lastTime) / 1000, 0.05);
+      const rawDt = Math.min((now - this.lastTime) / 1000, 1.0);
+      const dt = Math.min(rawDt, 0.05);
       this.lastTime = now;
       this.elapsed += dt;
 
       this.updateCallback?.(dt, this.elapsed);
-      this._updateCamera(dt);
+      // 相机飞行按真实时间推进，低帧率软件渲染下也能按时到位
+      this._updateCamera(rawDt);
       this.renderer.render(this.scene, this.camera);
-      this._reportStats(dt);
+      this._reportStats(rawDt);
       this.onFrame?.(this.camera);
     };
     loop();
@@ -167,7 +169,7 @@ export class SceneRuntime {
     this.fpsElapsed = 0;
   }
 
-  flyTo(preset) {
+  flyTo(preset, duration = this.config.camera.flyDuration) {
     if (!preset) return false;
     const startPos = this.camera.position.clone();
     const endPos = new THREE.Vector3(...preset.position);
@@ -178,7 +180,7 @@ export class SceneRuntime {
       endTarget: new THREE.Vector3(...preset.target),
       arc: Math.min(14, startPos.distanceTo(endPos) * 0.08),
       t: 0,
-      duration: this.config.camera.flyDuration
+      duration
     };
     return true;
   }

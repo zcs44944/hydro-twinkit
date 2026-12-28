@@ -1,5 +1,31 @@
 import { ZONE_GLSL } from './spatial.js';
 
+/** 通用 2D 噪声与 fBm（水体、管道湍流共用） */
+const NOISE_GLSL = /* glsl */ `
+  float hash21(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+  }
+  float vnoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+      mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+      f.y
+    );
+  }
+  float fbm(vec2 p) {
+    float v = 0.0, a = 0.5;
+    mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+    for (int i = 0; i < 4; i++) {
+      v += a * vnoise(p);
+      p = rot * p * 2.03 + vec2(1.7, 9.2);
+      a *= 0.5;
+    }
+    return v;
+  }
+`;
+
 /** 天空穹顶着色器 */
 export const SKY_VERT = /* glsl */ `
   varying vec3 vWorld;
@@ -71,23 +97,34 @@ export const TERRAIN_FRAG = /* glsl */ `
   }
 `;
 
-/** 库区 / 河道水面着色器（含岸线泡沫、闸前翻花与流向流线） */
+/** 库区 / 河道水面着色器（自然风浪、流线、岸线与闸下翻花） */
 export const WATER_VERT = /* glsl */ `
   uniform float uTime;
   uniform float uFlowSpeed;
   uniform float uWaveAmp;
   varying vec3 vWorld;
   varying vec2 vUv;
+  varying vec3 vNormalView;
+  varying vec3 vViewDir;
 
   void main() {
     vUv = uv;
     vec4 wp = modelMatrix * vec4(position, 1.0);
     vec2 wp2 = wp.xz;
-    float w1 = sin(dot(wp2, vec2(0.13, 0.09)) + uTime * 1.0 * max(uFlowSpeed, 0.12));
-    float w2 = sin(dot(wp2, vec2(-0.08, 0.16)) - uTime * 0.75 * max(uFlowSpeed, 0.12));
-    wp.y += (w1 * 0.055 + w2 * 0.035) * uWaveAmp;
+    float s = max(uFlowSpeed, 0.08);
+    float w1 = sin(dot(wp2, vec2(0.11, 0.08)) + uTime * 0.9 * s);
+    float w2 = sin(dot(wp2, vec2(-0.09, 0.15)) - uTime * 0.7 * s);
+    float w3 = sin(dot(wp2, vec2(0.24, -0.21)) + uTime * 1.4 * s);
+    wp.y += (w1 * 0.055 + w2 * 0.035 + w3 * 0.018) * uWaveAmp;
     vWorld = wp.xyz;
-    gl_Position = projectionMatrix * viewMatrix * wp;
+    vec4 mv = viewMatrix * wp;
+    vNormalView = normalize(normalMatrix * vec3(
+      cos(dot(wp2, vec2(0.11, 0.08)) + uTime * 0.9 * s) * 0.06,
+      1.0,
+      cos(dot(wp2, vec2(-0.09, 0.15)) - uTime * 0.7 * s) * 0.05
+    ));
+    vViewDir = normalize(-mv.xyz);
+    gl_Position = projectionMatrix * mv;
   }
 `;
 
@@ -104,62 +141,55 @@ export const WATER_FRAG = /* glsl */ `
   uniform vec3 uFoamColor;
   varying vec3 vWorld;
   varying vec2 vUv;
+  varying vec3 vNormalView;
+  varying vec3 vViewDir;
 
   ${ZONE_GLSL}
-
-  float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-  }
-  float noise(vec2 p) {
-    vec2 i = floor(p), f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
-      f.y
-    );
-  }
+  ${NOISE_GLSL}
 
   void main() {
     float mask = zoneMask(uZone, vWorld.xz);
     if (mask <= 0.015) discard;
 
     vec2 p = vWorld.xz;
-    float t = uTime * (0.35 + uFlowSpeed * 0.55);
+    float t = uTime * (0.15 + uFlowSpeed * 0.42);
     vec2 flow = normalize(uFlowDir + vec2(0.0001));
 
-    float n1 = noise(p * 0.075 - flow * t * 1.25);
-    float n2 = noise(p * 0.19 - flow * t * 2.1 + vec2(4.3, 1.7));
-    float n3 = noise(p * 0.42 - flow * t * 3.0);
-    float ripple = n1 * 0.5 + n2 * 0.32 + n3 * 0.18;
+    // 多尺度风浪 + 顺流拉伸的湍流纹理（避免规则条纹）
+    vec2 fp = vec2(dot(p, vec2(-flow.y, flow.x)), dot(p, flow)) * vec2(0.16, 0.055);
+    float n1 = fbm(fp - flow * t * 0.45);
+    float n2 = fbm(fp * 2.3 - flow * t * 1.1 + vec2(4.3, 1.7));
+    float n3 = vnoise(p * 0.65 - flow * t * 2.6);
+    float ripple = n1 * 0.56 + n2 * 0.32 + n3 * 0.12;
 
-    float along = dot(p, flow);
-    float across = dot(p, vec2(-flow.y, flow.x));
-    float streak = pow(0.5 + 0.5 * sin(across * 0.55 + n2 * 4.0), 3.0)
-                 * (0.5 + 0.5 * sin(along * 0.28 - t * 3.6));
+    float streak = smoothstep(0.58, 0.92, n2) * (0.35 + 0.65 * uFlowSpeed);
+    vec3 col = mix(uColorDeep, uColorShallow, clamp(ripple * 0.85 + streak * 0.18, 0.0, 1.0));
 
-    vec3 col = mix(uColorDeep, uColorShallow, clamp(ripple * 0.62 + streak * 0.16, 0.0, 1.0));
-    float glint = pow(max(0.0, n2 * 0.65 + n3 * 0.45 - 0.62), 2.5);
-    col += vec3(0.10, 0.16, 0.15) * glint;
+    // 天光菲涅尔与细碎日斑
+    float fresnel = pow(1.0 - clamp(dot(normalize(vNormalView), normalize(vViewDir)), 0.0, 1.0), 2.4);
+    col = mix(col, vec3(0.62, 0.74, 0.78), fresnel * 0.34);
+    float glint = smoothstep(0.77, 0.95, n2 * 0.6 + n3 * 0.5) * (0.4 + 0.6 * uFlowSpeed);
+    col += vec3(0.14, 0.19, 0.20) * glint;
 
-    float shoreFoam = (1.0 - smoothstep(0.02, 0.24, mask)) * (0.45 + 0.55 * n2);
+    // 岸线白沫（由噪声打散，自然过渡）
+    float shoreFoam = (1.0 - smoothstep(0.02, 0.22, mask)) * smoothstep(0.38, 0.78, n2 + n3 * 0.25);
+    // 闸下泄流翻花
     float gateZone = (1.0 - smoothstep(0.0, 18.0, abs(vWorld.z - 3.0)))
                    * smoothstep(-14.0, -4.0, vWorld.x) * (1.0 - smoothstep(76.0, 88.0, vWorld.x));
-    float gateFoam = gateZone * uGateFoam * (0.45 + 0.55 * n3)
-                   * (0.6 + 0.4 * sin(along * 0.9 - t * 6.0));
+    float gateFoam = gateZone * uGateFoam * smoothstep(0.32, 0.82, fbm(fp * 3.4 - flow * t * 2.2)) * (0.4 + 0.6 * uFlowSpeed);
 
-    float foam = clamp(shoreFoam * 0.55 + gateFoam * 1.15, 0.0, 1.0);
+    float foam = clamp(shoreFoam * 0.62 + gateFoam * 1.25, 0.0, 1.0);
     col = mix(col, uFoamColor, foam);
-    col = mix(col, vec3(0.55, 0.42, 0.22), uAlarm * 0.28);
+    col = mix(col, vec3(0.52, 0.40, 0.24), uAlarm * 0.22);
     col = mix(col, vec3(0.68, 0.76, 0.80), smoothstep(140.0, 460.0, length(vWorld.xz)) * 0.9);
 
     float alpha = uOpacity * smoothstep(0.015, 0.16, mask);
-    alpha = max(alpha, foam * 0.75);
+    alpha = max(alpha, foam * 0.72);
     gl_FragColor = vec4(col, alpha);
   }
 `;
 
-/** 进水渠定向流动水面着色器 */
+/** 进水渠定向流动水面着色器（湍流 + 岸沫，无规则亮条） */
 export const CHANNEL_WATER_VERT = /* glsl */ `
   uniform float uTime;
   uniform float uSpeed;
@@ -167,7 +197,7 @@ export const CHANNEL_WATER_VERT = /* glsl */ `
   void main() {
     vUv = uv;
     vec3 p = position;
-    p.y += sin(p.z * 0.6 + uTime * 3.0 * max(uSpeed, 0.05)) * 0.06;
+    p.y += sin(p.z * 0.55 + uTime * 2.4 * max(uSpeed, 0.02)) * 0.045 * (0.3 + uSpeed);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
   }
 `;
@@ -179,16 +209,78 @@ export const CHANNEL_WATER_FRAG = /* glsl */ `
   uniform vec3 uColorA;
   uniform vec3 uColorB;
   varying vec2 vUv;
+
+  ${NOISE_GLSL}
+
   void main() {
-    float t = uTime * (0.25 + uSpeed * 1.3);
-    float w1 = sin(vUv.y * 48.0 - t * 5.0 + sin(vUv.x * 12.0) * 1.4);
-    float w2 = sin(vUv.x * 22.0 + vUv.y * 14.0 - t * 2.4);
-    float streak = pow(max(0.0, 0.5 + 0.5 * w1), 4.0) * (0.4 + 0.6 * uSpeed);
-    float ripple = 0.5 + 0.5 * w2;
-    vec3 col = mix(uColorA, uColorB, ripple * 0.45 + streak * 0.6);
-    col = mix(col, vec3(0.72, 0.48, 0.2), uAlarm * 0.3);
-    float edge = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x);
-    col = mix(col, vec3(0.85, 0.97, 0.96), (1.0 - edge) * 0.45);
-    gl_FragColor = vec4(col, 0.88);
+    float t = uTime * (0.04 + uSpeed * 0.78);
+    vec2 p = vec2(vUv.x * 5.0, vUv.y * 18.0);
+    float n1 = fbm(p * vec2(1.0, 0.72) - vec2(0.0, t * 1.8));
+    float n2 = fbm(p * vec2(2.4, 1.9) - vec2(0.15, t * 3.2));
+    float flowLine = smoothstep(0.62, 0.92, n2) * (0.25 + 0.75 * uSpeed);
+
+    vec3 col = mix(uColorA, uColorB, clamp(n1 * 0.72 + flowLine * 0.38, 0.0, 1.0));
+    float edge = min(vUv.x, 1.0 - vUv.x);
+    float foam = (1.0 - smoothstep(0.0, 0.085, edge)) * smoothstep(0.34, 0.76, n2 + n1 * 0.22)
+               * (0.35 + 0.65 * uSpeed);
+    col = mix(col, vec3(0.78, 0.90, 0.91), foam * 0.68);
+    col += vec3(0.07, 0.11, 0.12) * pow(n2, 3.0) * (0.25 + 0.75 * uSpeed);
+    col = mix(col, vec3(0.54, 0.42, 0.24), uAlarm * 0.22);
+    gl_FragColor = vec4(col, 0.92);
+  }
+`;
+
+/** 透明管道内部水芯着色器（湍流、涡旋、微气泡与菲涅尔水柱感） */
+export const PIPE_WATER_VERT = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vNormalView;
+  varying vec3 vViewDir;
+  void main() {
+    vUv = uv;
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vNormalView = normalize(normalMatrix * normal);
+    vViewDir = normalize(-mv.xyz);
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+
+export const PIPE_WATER_FRAG = /* glsl */ `
+  uniform float uTime;
+  uniform float uFlow;
+  uniform float uRepeat;
+  uniform vec3 uDeep;
+  uniform vec3 uShallow;
+  uniform vec3 uIsolate;
+  varying vec2 vUv;
+  varying vec3 vNormalView;
+  varying vec3 vViewDir;
+
+  ${NOISE_GLSL}
+
+  void main() {
+    float along = vUv.x * uRepeat;
+    float around = vUv.y * 6.28318;
+    float t = uTime * (0.04 + uFlow * 1.05);
+
+    // 顺管轴滚动的双层湍流；周向扭曲模拟旋流
+    float twist = sin(along * 1.6 - t * 2.2 + around) * 0.32;
+    float n1 = fbm(vec2(along * 1.7 - t * 1.5, around * 0.55 + twist));
+    float n2 = fbm(vec2(along * 5.0 - t * 3.0, around * 1.25 - twist));
+    float streak = smoothstep(0.54, 0.88, n2) * uFlow;
+
+    float fresnel = pow(1.0 - abs(dot(normalize(vNormalView), normalize(vViewDir))), 1.45);
+    vec3 col = mix(uDeep, uShallow, clamp(n1 * 0.7 + streak * 0.42, 0.0, 1.0));
+    col = mix(col, uDeep * 0.62, fresnel * 0.5);
+    col += uShallow * streak * 0.22;
+
+    // 细微气泡高光（非箭头、非锥形粒子）
+    float bubble = smoothstep(0.86, 0.96, fbm(vec2(along * 8.5 - t * 4.0, around * 2.8 + 1.3)));
+    col += vec3(0.55, 0.76, 0.80) * bubble * 0.32 * uFlow;
+
+    // 断流/隔离：残留静水转为暗琥珀色
+    vec3 stagnant = mix(uDeep * 0.42, uIsolate, 0.68);
+    col = mix(stagnant, col, uFlow);
+    float alpha = mix(0.28, 0.90 - fresnel * 0.24, uFlow);
+    gl_FragColor = vec4(col, alpha);
   }
 `;

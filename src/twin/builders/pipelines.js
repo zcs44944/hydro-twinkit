@@ -1,13 +1,19 @@
 import * as THREE from 'three';
 import { PIPE_MEDIUM_STYLES } from '../../config/visual.config.js';
+import { isEntityOn } from '../../domain/schemas.js';
 import { APRON_Y, terrainHeight } from '../geometry/spatial.js';
 import { createBox, createCylinder, tagPickable } from '../geometry/primitives.js';
-import { createFlowArrowTexture, createGlowTexture } from '../materials/textures.js';
+import { createPipeWaterMaterial } from '../materials/waterMaterials.js';
 
 /**
- * 管网图层：透明管壳 + 内部流动水芯 + 流向粒子 + 支墩法兰 + 独立阀门/检查井/流量计。
- * 每个管段与阀门均可通过 entityStates 独立启停，效果实时反映在管壳颜色与水流上。
+ * 管网图层：半透明管壁 + 内部真实感湍流水芯 + 微气泡 + 金属法兰与支墩。
+ * 管段过流状态来自 domain 层声明式拓扑 flowGate（经 resolvePipelineFlow 求解），
+ * 启停时流速、水色与气泡平滑过渡，阀门手轮与管段同步旋转/变色。
  */
+
+const ISOLATE_COLOR = new THREE.Color(0xc27a2c);
+const VALVE_ON_COLOR = new THREE.Color(0xf59e0b);
+const VALVE_OFF_COLOR = new THREE.Color(0xd97706);
 
 function buildCurve(points) {
   const path = new THREE.CurvePath();
@@ -32,12 +38,13 @@ function createFacilityNodes(group, MAT, animated) {
     valve.add(createBox(v.r * 2.6, 0.5, v.r * 2.6, MAT.concreteDark, v.x, APRON_Y + 0.25, v.z));
     valve.add(createCylinder(v.r * 0.65, v.r * 0.65, 1.6, MAT.steel, v.x, v.y + 0.8, v.z));
     valve.add(createBox(v.r * 1.8, 0.22, v.r * 1.8, MAT.trim, v.x, v.y + 1.65, v.z));
-    const wheel = new THREE.Mesh(new THREE.TorusGeometry(v.r * 0.65, 0.09, 8, 18), MAT.warning);
+    const wheelMat = MAT.warning.clone();
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(v.r * 0.65, 0.09, 8, 18), wheelMat);
     wheel.position.set(v.x, v.y + 2.25, v.z);
     wheel.rotation.x = Math.PI / 2;
     valve.add(wheel);
     valve.add(createCylinder(0.09, 0.09, 0.9, MAT.steelLight, v.x, v.y + 1.9, v.z));
-    animated.valves.push({ wheel, id: v.id });
+    animated.valves.push({ wheel, wheelMat, id: v.id, open: 1 });
     add(valve, v.id);
   });
 
@@ -67,75 +74,77 @@ export function createPipeNetwork(pipelines = []) {
   group.name = 'layer-pipes';
   const pickables = [];
   const animated = { segments: [], valves: [] };
-  const glowTex = createGlowTexture();
   const MAT = {
     concreteDark: new THREE.MeshStandardMaterial({ color: 0xaeb4ae, roughness: 0.95 }),
     steel: new THREE.MeshStandardMaterial({ color: 0x5c6b74, roughness: 0.5, metalness: 0.65 }),
     steelLight: new THREE.MeshStandardMaterial({ color: 0x9aa8ae, roughness: 0.45, metalness: 0.6 }),
-    trim: new THREE.MeshStandardMaterial({ color: 0xd0d6d6, metalness: 0.6, roughness: 0.4 }),
+    trim: new THREE.MeshStandardMaterial({ color: 0xc2cacb, metalness: 0.65, roughness: 0.38 }),
     warning: new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0x3a1d00, roughness: 0.5 }),
-    alarm: new THREE.MeshStandardMaterial({ color: 0xd97706, emissive: 0x8a4100, emissiveIntensity: 0.55, roughness: 0.5 }),
     darkRoof: new THREE.MeshStandardMaterial({ color: 0x3c464d, roughness: 0.8 })
   };
 
   pipelines.forEach((pipe) => {
-    const style = PIPE_MEDIUM_STYLES[pipe.type];
+    const style = PIPE_MEDIUM_STYLES[pipe.type] || { color: '#3fb8ff', flow: '#9ce8ff' };
     const pts = pipe.points.map((p) => new THREE.Vector3(...p));
     const curve = buildCurve(pipe.points);
     const length = curve.getLength();
-    const segments = Math.max(28, Math.floor(length * 1.5));
+    const segments = Math.max(28, Math.floor(length * 1.6));
 
-    // 透明管壳（可透视内部水流）
+    // 半透明管壁：清晰透视水芯，保留轻微金属清漆反光
+    const baseColor = new THREE.Color(style.color);
     const shellMat = new THREE.MeshPhysicalMaterial({
-      color: style.color,
+      color: baseColor.clone(),
       transparent: true,
-      opacity: 0.36,
-      roughness: 0.14,
-      metalness: 0.22,
+      opacity: 0.26,
+      roughness: 0.16,
+      metalness: 0.14,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.12,
       depthWrite: false,
-      side: THREE.DoubleSide
+      side: THREE.FrontSide
     });
-    const shell = new THREE.Mesh(new THREE.TubeGeometry(curve, segments, pipe.radius, 14, false), shellMat);
-    shell.castShadow = true;
+    const shell = new THREE.Mesh(new THREE.TubeGeometry(curve, segments, pipe.radius, 16, false), shellMat);
+    shell.renderOrder = 4;
     shell.userData.pipelineId = pipe.id;
     group.add(shell);
     pickables.push(shell);
 
-    // 内部流动水芯（滚动流向纹理 + 自发光）
-    const arrowTex = createFlowArrowTexture(style.flow);
-    arrowTex.repeat.set(Math.max(3, Math.floor(length / 3.2)), 1);
-    const coreMat = new THREE.MeshBasicMaterial({
-      map: arrowTex,
-      color: style.flow,
-      transparent: true,
-      opacity: 0.9,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide
+    // 管内湍流水芯：无箭头贴图，用 GLSL 表现旋流、深浅水色与微气泡
+    const deep = baseColor.clone().multiplyScalar(0.42);
+    const shallow = new THREE.Color(style.flow).multiplyScalar(0.78);
+    const waterMat = createPipeWaterMaterial({
+      deep: `#${deep.getHexString()}`,
+      shallow: `#${shallow.getHexString()}`,
+      isolate: '#855826',
+      repeat: Math.max(3, length / 5.5)
     });
     const core = new THREE.Mesh(
-      new THREE.TubeGeometry(curve, segments, pipe.radius * 0.66, 12, false),
-      coreMat
+      new THREE.TubeGeometry(curve, segments, pipe.radius * 0.74, 14, false),
+      waterMat
     );
-    core.renderOrder = 5;
+    core.renderOrder = 3;
+    core.userData.ignorePick = true;
     group.add(core);
 
-    // 管内流向粒子
-    const particleCount = Math.max(3, Math.floor(length / 5));
-    const particles = [];
-    const particleMat = new THREE.MeshBasicMaterial({ color: style.flow, transparent: true, opacity: 0.95 });
-    const particleGeo = new THREE.ConeGeometry(pipe.radius * 0.28, pipe.radius * 0.85, 8);
-    particleGeo.rotateX(Math.PI / 2);
-    for (let i = 0; i < particleCount; i++) {
-      const mesh = new THREE.Mesh(particleGeo, particleMat);
-      mesh.renderOrder = 6;
+    // 少量细微气泡，随水流缓慢漂移（替代原先的大箭头锥体）
+    const bubbleMat = new THREE.MeshBasicMaterial({
+      color: style.flow, transparent: true, opacity: 0.42, depthWrite: false
+    });
+    const bubbleGeo = new THREE.SphereGeometry(pipe.radius * 0.075, 6, 6);
+    const bubbleCount = Math.min(8, Math.max(2, Math.floor(length / 7)));
+    const bubbles = [];
+    for (let i = 0; i < bubbleCount; i++) {
+      const mesh = new THREE.Mesh(bubbleGeo, bubbleMat);
+      mesh.renderOrder = 5;
       mesh.userData.ignorePick = true;
       group.add(mesh);
-      particles.push({ mesh, t: i / particleCount });
+      bubbles.push({ mesh, t: (i + 0.3) / bubbleCount, offset: (i % 3 - 1) * pipe.radius * 0.32 });
     }
-    animated.segments.push({ pipe, style, shellMat, coreMat, arrowTex, particles, curve, particleMat, length });
+    animated.segments.push({
+      pipe, style, baseColor, shellMat, waterMat, bubbleMat, bubbles, curve, length, flow: 1
+    });
 
-    // 支墩、法兰与拐点弯头
+    // 混凝土支墩与金属法兰环箍
     for (let d = 6; d < length - 3; d += 13) {
       const p = curve.getPointAt(d / length);
       const ground = Math.min(APRON_Y, terrainHeight(p.x, p.z));
@@ -147,33 +156,25 @@ export function createPipeNetwork(pipelines = []) {
       const t = Math.min(1, d / length);
       const p = curve.getPointAt(t);
       const tan = curve.getTangentAt(t);
-      const flange = new THREE.Mesh(new THREE.TorusGeometry(pipe.radius * 1.04, 0.07, 6, 16), MAT.trim);
+      const flange = new THREE.Mesh(new THREE.TorusGeometry(pipe.radius * 1.03, 0.07, 6, 16), MAT.trim);
       flange.position.copy(p);
       flange.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tan.normalize());
       group.add(flange);
     }
+
+    // 拐点弯头：壳体与内水芯连续过渡
     pts.forEach((p, idx) => {
       if (idx === 0 || idx === pts.length - 1) return;
-      const elbow = new THREE.Mesh(new THREE.SphereGeometry(pipe.radius * 1.04, 12, 10), shellMat);
+      const elbow = new THREE.Mesh(new THREE.SphereGeometry(pipe.radius, 14, 10), shellMat);
       elbow.position.copy(p);
+      elbow.renderOrder = 4;
       group.add(elbow);
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(pipe.radius * 1.05, pipe.radius * 1.28, 20),
-        new THREE.MeshBasicMaterial({ color: style.flow, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false })
-      );
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.set(p.x, p.y + 0.06, p.z);
-      group.add(ring);
+      const waterElbow = new THREE.Mesh(new THREE.SphereGeometry(pipe.radius * 0.74, 12, 10), waterMat);
+      waterElbow.position.copy(p);
+      waterElbow.renderOrder = 3;
+      waterElbow.userData.ignorePick = true;
+      group.add(waterElbow);
     });
-
-    const mid = curve.getPointAt(0.5);
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: glowTex, color: style.color, transparent: true, opacity: 0.4,
-      blending: THREE.AdditiveBlending, depthWrite: false
-    }));
-    sprite.position.copy(mid);
-    sprite.scale.set(4.0, 4.0, 1);
-    group.add(sprite);
   });
 
   pickables.push(...createFacilityNodes(group, MAT, animated));
@@ -181,31 +182,42 @@ export function createPipeNetwork(pipelines = []) {
   return {
     group,
     pickables,
-    update(dt, time, condition, states) {
-      const isOn = (id) => states?.get(id)?.on !== false;
-      const flowSpeed = condition.flowSpeed;
+    update(dt, time, condition, states, flowActive) {
+      const valvesOn = condition.valvesOpen !== false;
+      const speed = condition.flowSpeed ?? 1;
+
       animated.segments.forEach((item) => {
-        const on = isOn(item.pipe.id) && condition.valvesOpen;
-        const speed = on ? flowSpeed : 0;
-        const isolated = condition.alarm && !condition.valvesOpen;
-        item.arrowTex.offset.x -= dt * speed * 1.1;
-        item.coreMat.opacity = speed > 0.02 ? Math.min(0.95, 0.45 + speed * 0.25) : 0.05;
-        item.shellMat.color.setHex(!on || isolated ? 0xd97706 : item.style.color);
-        item.shellMat.opacity = on ? 0.36 : 0.24;
-        item.particleMat.opacity = speed > 0.02 ? 0.95 : 0;
-        item.particles.forEach(({ mesh, t }) => {
-          mesh.visible = speed > 0.02;
+        const active = flowActive
+          ? flowActive.get(item.pipe.id) === true
+          : (isEntityOn(states, item.pipe.id) && valvesOn);
+        const targetFlow = active ? Math.min(1, 0.28 + speed * 0.55) : 0;
+        // 平滑加减速：关闭后水流逐渐停息，开启后逐渐恢复
+        item.flow += (targetFlow - item.flow) * Math.min(1, dt * 2.2);
+        item.waterMat.uniforms.uTime.value = time;
+        item.waterMat.uniforms.uFlow.value = item.flow;
+        item.shellMat.color.lerp(active ? item.baseColor : ISOLATE_COLOR, Math.min(1, dt * 2.8));
+        item.shellMat.opacity = 0.22 + item.flow * 0.08;
+        item.bubbleMat.opacity = item.flow * 0.42;
+
+        item.bubbles.forEach(({ mesh, t, offset }) => {
+          mesh.visible = item.flow > 0.03;
           if (!mesh.visible) return;
-          const nt = (t + time * speed * 0.12) % 1;
+          const nt = (t + time * 0.028 * item.flow) % 1;
           mesh.position.copy(item.curve.getPointAt(nt));
           const tan = item.curve.getTangentAt(nt).normalize();
-          mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tan);
+          const side = new THREE.Vector3(-tan.z, 0, tan.x).normalize().multiplyScalar(offset);
+          mesh.position.add(side);
         });
       });
-      animated.valves.forEach(({ wheel, id }) => {
-        const on = isOn(id) && condition.valvesOpen;
-        if (on) wheel.rotation.z += dt * 1.2;
-        wheel.material = on ? MAT.warning : MAT.alarm;
+
+      animated.valves.forEach((v) => {
+        const target = isEntityOn(states, v.id) && valvesOn ? 1 : 0;
+        const prev = v.open;
+        v.open += (target - prev) * Math.min(1, dt * 2.8);
+        // 手轮只在开合过程中旋转，到位后停住
+        v.wheel.rotation.z += (v.open - prev) * Math.PI * 6;
+        v.wheelMat.color.lerp(target ? VALVE_ON_COLOR : VALVE_OFF_COLOR, Math.min(1, dt * 3));
+        v.wheelMat.emissive.setHex(target ? 0x3a1d00 : 0x8a4100);
       });
     }
   };

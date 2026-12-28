@@ -25,15 +25,22 @@
     </div>
     <p v-if="item.desc" class="detail-card__desc">{{ item.desc }}</p>
 
+    <div v-if="linked.length" class="detail-card__linked">
+      <span>联动管段</span>
+      <div v-for="p in linked" :key="p.id" :class="{ 'is-off': !p.on }">
+        <i></i>{{ p.name }}<b>{{ p.on ? '过流' : '断流' }}</b>
+      </div>
+    </div>
+
     <div class="detail-card__actions">
       <button
         v-if="switchable"
         class="detail-card__switch"
-        :class="{ 'is-off': isOn === false }"
+        :class="{ 'is-off': manualOn === false }"
         @click="$emit('toggle-entity', item.id)"
-      >{{ isOn === false ? '● 已关闭 · 点击开启' : '● 运行中 · 点击关闭' }}</button>
-      <button v-if="item.viewId" class="detail-card__locate" @click="$emit('focus', item.viewId)">
-        ⌖ 定位视角
+      >{{ manualOn === false ? '● 已关闭 · 点击开启' : '● 运行中 · 点击关闭' }}</button>
+      <button class="detail-card__locate" @click="$emit('focus', item.id, kind)">
+        ⌖ 定位到此构件
       </button>
     </div>
   </div>
@@ -48,7 +55,9 @@ const props = defineProps({
   status: { type: String, default: '' },
   switchable: { type: Boolean, default: false },
   isOn: { type: Boolean, default: true },
+  manualOn: { type: Boolean, default: true },
   metrics: { type: Object, default: () => ({}) },
+  linked: { type: Array, default: () => [] },
   kind: { type: String, default: 'facility' }
 });
 defineEmits(['close', 'toggle-entity', 'focus']);
@@ -61,7 +70,9 @@ const CATEGORIES = {
 };
 const categoryLabel = computed(() => CATEGORIES[props.item?.category] || (props.kind === 'pipeline' ? '管网管段' : '水工构件'));
 const statusText = computed(() => {
-  if (props.isOn === false) return '已关闭 / 隔离';
+  if (props.isOn === false) {
+    return props.manualOn === false ? '已关闭 / 隔离' : '上游断流 · 需开启关联设备';
+  }
   return props.status || '正常';
 });
 
@@ -70,16 +81,17 @@ const liveRows = computed(() => {
   const item = props.item;
   if (!item || !c) return [];
   const rows = [];
-  if (props.kind === 'pipeline') rows.push(['当前流速系数', `${c.flowSpeed.toFixed(2)} ×`]);
+  const off = props.isOn === false;
+  if (props.kind === 'pipeline') rows.push(['当前流速系数', off ? '0.00 ×（断流）' : `${c.flowSpeed.toFixed(2)} ×`]);
   if (item.category === 'pumpUnit') {
-    rows.push(['工况转速', `${Math.round(245 * c.pumpPower / 1.83)} r/min`]);
-    rows.push(['工况电流', `${Math.round(218 * c.pumpPower / 1.83)} A`]);
+    rows.push(['工况转速', off ? '0 r/min（停机）' : `${Math.round(245 * c.pumpPower / 1.83)} r/min`]);
+    rows.push(['工况电流', off ? '0 A' : `${Math.round(218 * c.pumpPower / 1.83)} A`]);
   } else if (item.category === 'sluiceBay') {
-    rows.push(['当前开度', `${Math.round(c.gateOpen * 100)} %`]);
-    rows.push(['单孔过流', `${Math.round(c.flow / 10)} m³/s`]);
+    rows.push(['当前开度', off ? '0 %（落底）' : `${Math.round(c.gateOpen * 100)} %`]);
+    rows.push(['单孔过流', off ? '0 m³/s' : `${Math.round(c.flow / 10)} m³/s`]);
   } else if (item.category === 'outlet') {
-    rows.push(['当前出流', `${Math.round(c.flow / 3)} m³/s`]);
-    rows.push(['出口压力', `${c.head.toFixed(2)} m 水头`]);
+    rows.push(['当前出流', off ? '0 m³/s（关阀）' : `${Math.round(c.flow / 3)} m³/s`]);
+    rows.push(['出口压力', off ? '—' : `${c.head.toFixed(2)} m 水头`]);
   } else if (item.category === 'sensor') {
     rows.push(['模拟读数', item.id === 'sensor-level-up' ? `${c.upstream.toFixed(2)} m` : `${c.flow} m³/s`]);
   }

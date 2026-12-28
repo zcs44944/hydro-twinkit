@@ -7,7 +7,7 @@
 ```js
 {
   facilities: [],          // 设施单体（可选，便于详情卡与清单）
-  pipelines: [],           // 管网拓扑（驱动管道渲染与流向动画）
+  pipelines: [],           // 管网拓扑（驱动管道渲染与声明式水流联动）
   conditions: {},          // 工况字典，key 为工况 id
   labels: [],              // 三维浮动标注锚点
   layers: [],              // 图层注册表
@@ -44,7 +44,7 @@ const entityStates = {
 | `desc` | string | 工艺说明 |
 | `switchable` | boolean（可选） | 是否支持独立启停，开启后详情卡与清单提供开关按钮 |
 | `switchLabel` | string（可选） | 开关按钮文案 |
-| `viewId` | string（可选） | 详情卡「定位视角」按钮目标 |
+| `viewId` | string（可选） | 定位视角回退目标；优先由 `TwinEngine.focusEntity()` 按实体包围盒自动对焦 |
 | `modelUrl` | string（可选） | 外部 glb/glTF 路径；设置后替换程序化占位几何并自动打拾取标记 |
 | `modelScale` / `modelRotation` | number / `[x,y,z]`（可选） | 外部模型缩放与旋转 |
 
@@ -57,6 +57,22 @@ const entityStates = {
 | `radius` | number > 0 | 三维管半径（米） |
 | `points` | `number[][]`（至少 2 项，每项 `[x,y,z]`） | 折点序列，**顺序即流向** |
 | `diameter` / `material` / `designFlow` / `pressure` | string | 详情卡展示参数 |
+| `switchable` | boolean | 是否可在详情卡与清单单独开关本管段 |
+| `flowGate` | object（可选） | 声明式过流前置条件，见下文 |
+
+### 水流拓扑 `flowGate`
+
+`flowGate` 描述某管段过流需要满足的条件，由 `domain/schemas.js` 的 `resolvePipelineFlow()` 在每帧求解：
+
+```js
+flowGate: {
+  entities: ['pump-outlet-1', 'pump-unit-1'],  // 依赖的构件开关状态
+  pipelines: ['pipe-supply-out-1'],            // 依赖的上游管段过流状态
+  mode: 'all'                                  // 'all'（默认，全部满足）| 'any'（任一满足）
+}
+```
+
+例如关闭 `pump-outlet-1` 后，`pipe-supply-out-1` 立即断流，进一步导致依赖它的 `pipe-supply-branch-a/b` 断流；而 `pipe-supply-main-a` 声明为 `mode: 'any'` 并依赖三个出水连接管，因此只要 2# 或 3# 出水口仍开启，干管继续过流。引擎将求解结果传给 `pipelines.update()`，管段水流、气泡与隔离色平滑过渡。`getDependentPipelines(id, PIPELINES)` 可查询某设备开关影响的全部管段，用于详情卡展示。
 
 ## Condition（工况）
 
@@ -75,7 +91,7 @@ normal: {
 | 字段 | 联动效果 |
 | --- | --- |
 | `upstream` / `downstream` | 上下游水面升降 |
-| `flowSpeed` | 水面波纹速度、管网滚动箭头与流速、机组转子转速 |
+| `flowSpeed` | 水面风浪与渠道流速、管内湍流水芯流速与微气泡、机组转子转速 |
 | `gateOpen` | 十孔闸门开度与闸前翻花强度 |
 | `runningPumps` | 运行机组数量（转子启停） |
 | `valvesOpen` + `alarm` | 关阀隔离时管网琥珀色高亮；`alarm` 触发闸门与水体的预警色调 |

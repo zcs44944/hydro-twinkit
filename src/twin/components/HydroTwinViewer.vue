@@ -99,6 +99,7 @@ onMounted(() => {
     applyCondition(activeConditionId, props.rainOverride);
     if (props.activeView) engine.value.flyTo(props.activeView);
     if (props.measureMode) engine.value.setMeasureMode(props.measureMode);
+    if (import.meta.env?.DEV) window.__hydroTwinEngine = engine.value;
     emit('ready', engine.value);
   } catch (err) {
     emit('error', err);
@@ -131,6 +132,7 @@ defineExpose({
   setCondition: (id, rain = null) => applyCondition(id, rain),
   setRainOverride: (rain) => { rainValue = rain ?? null; applyCondition(activeConditionId, rainValue); },
   flyTo: (key) => engine.value?.flyTo(key),
+  focusEntity: (id, kind) => engine.value?.focusEntity(id, kind),
   resetCamera: () => engine.value?.flyTo(props.scenario.defaultViewId || 'overview'),
   setLayerVisible: (id, on) => { engine.value?.setLayerVisible(id, on); labels?.setLayerVisible(id, on); },
   setEntityVisible: (id, on) => engine.value?.setEntityVisible(id, on),

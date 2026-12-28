@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+import { resolvePipelineFlow } from '../domain/schemas.js';
 import { SceneRuntime } from './core/SceneRuntime.js';
 import { LayerRegistry } from './core/LayerRegistry.js';
 import { SceneInteractions } from './core/Interactions.js';
@@ -92,9 +94,14 @@ export class TwinEngine {
   }
 
   _update(dt, elapsed) {
+    const flowActive = resolvePipelineFlow(
+      this.scenario.pipelines || [],
+      this.entityStates,
+      this.condition.valvesOpen !== false
+    );
     this.water.update?.(elapsed, this.condition);
     this.structures.update?.(dt, elapsed, this.condition, this.entityStates);
-    this.pipes.update?.(dt, elapsed, this.condition, this.entityStates);
+    this.pipes.update?.(dt, elapsed, this.condition, this.entityStates, flowActive);
     this.rain.update?.(dt, this.condition.rain);
   }
 
@@ -142,6 +149,47 @@ export class TwinEngine {
 
   flyTo(presetKey) {
     return this.runtime.flyTo(this.views[presetKey]);
+  }
+
+  /** 按实体实际包围盒精准定位相机，适用于全部设施与管段（不依赖硬编码预设视角） */
+  focusEntity(id, kind = 'facility', duration = 1.3) {
+    const entity = this.registry.getEntity(id);
+    if (!entity?.object) {
+      const data = kind === 'pipeline'
+        ? (this.scenario.pipelines || []).find((p) => p.id === id)
+        : (this.scenario.facilities || []).find((f) => f.id === id);
+      return data?.viewId ? this.flyTo(data.viewId) : false;
+    }
+
+    const box = new THREE.Box3();
+    entity.object.updateWorldMatrix(true, true);
+    entity.object.traverse((node) => {
+      if (!node.isMesh || !node.geometry || node.userData?.ignorePick) return;
+      if (!node.geometry.boundingBox) node.geometry.computeBoundingBox();
+      box.union(node.geometry.boundingBox.clone().applyMatrix4(node.matrixWorld));
+    });
+    if (box.isEmpty()) return false;
+
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    const radius = Math.max(size.length() * 0.5, 1.6);
+    const vFov = THREE.MathUtils.degToRad(this.runtime.camera.fov);
+    const aspect = Math.max(0.6, this.runtime.camera.aspect || 1);
+    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
+    const minDistance = (this.runtime.controls.minDistance || 18) + 2;
+    const distance = THREE.MathUtils.clamp(
+      Math.max(radius / Math.sin(vFov / 2), radius / Math.sin(hFov / 2)) * 1.35,
+      minDistance, 130
+    );
+
+    const direction = this.runtime.camera.position.clone().sub(this.runtime.controls.target);
+    direction.y = 0;
+    if (direction.lengthSq() < 0.01) direction.set(1, 0, 1);
+    direction.normalize();
+    const elevation = THREE.MathUtils.degToRad(30);
+    const position = center.clone().addScaledVector(direction, distance * Math.cos(elevation));
+    position.y = center.y + distance * Math.sin(elevation);
+    return this.runtime.flyTo({ position: position.toArray(), target: center.toArray() }, duration);
   }
 
   setMeasureMode(mode) {

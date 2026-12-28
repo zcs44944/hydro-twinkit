@@ -1,13 +1,16 @@
 import * as THREE from 'three';
-import { WATER_VERT, WATER_FRAG, CHANNEL_WATER_VERT, CHANNEL_WATER_FRAG } from '../geometry/shaders.js';
+import {
+  WATER_VERT, WATER_FRAG, CHANNEL_WATER_VERT, CHANNEL_WATER_FRAG,
+  PIPE_WATER_VERT, PIPE_WATER_FRAG
+} from '../geometry/shaders.js';
 
 /** 库区 / 河道水面材质工厂 */
 export function createWaterMaterial(options = {}) {
   const {
     zone = 1,
-    colorDeep = '#0e5f6b',
-    colorShallow = '#2f9aa1',
-    foamColor = '#c9f4f0',
+    colorDeep = '#125360',
+    colorShallow = '#3b8b95',
+    foamColor = '#d8eeec',
     flowDir = [0.35, 1.0],
     speed = 1.0,
     opacity = 0.9,
@@ -38,7 +41,7 @@ export function createWaterMaterial(options = {}) {
 }
 
 /** 渠道 / 闸前定向流动水面材质工厂 */
-export function createChannelWaterMaterial(colorA = '#1b8a9b', colorB = '#63d5dc') {
+export function createChannelWaterMaterial(colorA = '#145d6b', colorB = '#3d97a1') {
   return new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
@@ -52,5 +55,24 @@ export function createChannelWaterMaterial(colorA = '#1b8a9b', colorB = '#63d5dc
     side: THREE.DoubleSide,
     vertexShader: CHANNEL_WATER_VERT,
     fragmentShader: CHANNEL_WATER_FRAG
+  });
+}
+
+/** 透明管道内部水芯材质工厂（湍流 + 微气泡 + 渐变停流） */
+export function createPipeWaterMaterial({ deep = '#0d4f63', shallow = '#59b9c9', isolate = '#6d4b22', repeat = 8 } = {}) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uFlow: { value: 1 },
+      uRepeat: { value: repeat },
+      uDeep: { value: new THREE.Color(deep) },
+      uShallow: { value: new THREE.Color(shallow) },
+      uIsolate: { value: new THREE.Color(isolate) }
+    },
+    vertexShader: PIPE_WATER_VERT,
+    fragmentShader: PIPE_WATER_FRAG,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.FrontSide
   });
 }

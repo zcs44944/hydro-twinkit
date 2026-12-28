@@ -356,6 +356,22 @@
 .detail-card__live div { display: flex; flex-direction: column; gap: 2px; }
 .detail-card__live span { font-size: 9px; color: #85b4d2; }
 .detail-card__live b { font-size: 12px; color: #dff7ff; font-variant-numeric: tabular-nums; }
+.detail-card__linked {
+  margin: 8px 0 2px; padding: 6px 8px; border-radius: 4px;
+  background: rgba(8, 36, 64, 0.65); border: 1px solid rgba(76, 216, 255, 0.22);
+}
+.detail-card__linked > span { font-size: 9px; color: #85b4d2; }
+.detail-card__linked > div {
+  display: flex; align-items: center; gap: 5px; margin-top: 4px;
+  font-size: 10px; color: #c9e9f8;
+}
+.detail-card__linked > div i {
+  width: 5px; height: 5px; border-radius: 50%; background: #42e2a8; box-shadow: 0 0 6px #42e2a8;
+}
+.detail-card__linked > div.is-off i { background: #ffb84d; box-shadow: 0 0 6px #ffb84d; }
+.detail-card__linked > div.is-off { color: #e8c79a; }
+.detail-card__linked > div b { margin-left: auto; font-weight: 600; color: #9bead2; }
+.detail-card__linked > div.is-off b { color: #ffb84d; }
 .detail-card__actions { display: flex; gap: 6px; margin-top: 10px; }
 .detail-card__actions button {
   flex: 1; padding: 6px 8px; font-size: 10px; font-family: inherit;

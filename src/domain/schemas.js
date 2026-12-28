@@ -60,3 +60,63 @@ export function buildEntityIndex(facilities, pipelines, labels = []) {
 export function lookupEntity(id, kind, index) {
   return kind === 'pipeline' ? index.pipelines[id] : index.facilities[id];
 }
+
+/** 读取单个构件的功能启停状态（兼容 Map 与普通对象） */
+export function isEntityOn(states, id) {
+  if (!states) return true;
+  if (states instanceof Map) return states.get(id)?.on !== false;
+  return states[id] !== false;
+}
+
+/**
+ * 求解每条管线的实际过流状态（纯函数，零渲染依赖）。
+ * 依据 flowGate 中声明的构件开关与上游管段状态迭代求解，支持任意顺序与多级串联。
+ * @returns {Map<string, boolean>} pipelineId -> 是否过流
+ */
+export function resolvePipelineFlow(pipelines, entityStates, valvesOpen = true) {
+  const flow = new Map(pipelines.map((p) => [p.id, false]));
+  if (!valvesOpen) return flow;
+
+  const evaluate = (pipe) => {
+    const gate = pipe.flowGate;
+    if (!gate) return true;
+    const terms = [
+      ...(gate.entities || []).map((id) => isEntityOn(entityStates, id)),
+      ...(gate.pipelines || []).map((id) => flow.get(id) === true)
+    ];
+    if (!terms.length) return true;
+    return gate.mode === 'any' ? terms.some(Boolean) : terms.every(Boolean);
+  };
+
+  for (let pass = 0; pass <= pipelines.length; pass++) {
+    let changed = false;
+    pipelines.forEach((pipe) => {
+      const next = isEntityOn(entityStates, pipe.id) && evaluate(pipe);
+      if (flow.get(pipe.id) !== next) {
+        flow.set(pipe.id, next);
+        changed = true;
+      }
+    });
+    if (!changed) break;
+  }
+  return flow;
+}
+
+/** 查询某构件/管段开合会直接或间接影响的管段 id 列表 */
+export function getDependentPipelines(entityId, pipelines, includeIndirect = true) {
+  let ids = new Set(
+    pipelines
+      .filter((p) => p.id === entityId || p.flowGate?.entities?.includes(entityId))
+      .map((p) => p.id)
+  );
+  if (!includeIndirect) return [...ids];
+  for (let pass = 0; pass < pipelines.length; pass++) {
+    const next = new Set(ids);
+    pipelines.forEach((p) => {
+      if (p.flowGate?.pipelines?.some((up) => ids.has(up))) next.add(p.id);
+    });
+    if (next.size === ids.size) break;
+    ids = next;
+  }
+  return [...ids];
+}

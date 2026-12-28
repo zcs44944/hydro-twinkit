@@ -47,6 +47,25 @@ await page.getByRole('button', { name: /泵站特写/ }).first().click();
 await page.waitForTimeout(2200);
 await page.screenshot({ path: path.join(OUT_DIR, 'preview-detail.png') });
 
+// 定位视角验证：1# 主变压器按自身包围盒精准对焦
+await page.getByRole('button', { name: /正常输水/ }).first().click();
+await page.getByRole('button', { name: '设施清单' }).first().click();
+await page.locator('.catalog-row', { hasText: '1# 主变压器' }).first().locator('.catalog-item').click();
+await page.getByRole('button', { name: /定位到此构件/ }).first().click();
+await page.waitForTimeout(2200);
+await page.screenshot({ path: path.join(OUT_DIR, 'preview-locate-transformer.png') });
+
+// 出水口关闭 → 连接管与下游干管联动断流验证
+await page.locator('.catalog-row', { hasText: '1# 泵站出水口' }).first().locator('.catalog-switch').click();
+await page.locator('.catalog-row', { hasText: '1# 出水口连接管' }).first().locator('.catalog-item').click();
+await page.waitForTimeout(1200);
+const isolated = await page.locator('.detail-card__linked .is-off').count();
+await page.getByRole('button', { name: '设施清单' }).first().click();
+await page.getByRole('button', { name: /管网细节/ }).first().click();
+await page.waitForTimeout(1800);
+await page.screenshot({ path: path.join(OUT_DIR, 'preview-outlet-off.png') });
+
+console.log('LINKED_ISOLATED_COUNT', isolated);
 console.log('SCREENSHOTS_OK', fs.readdirSync(OUT_DIR).join(', '));
 console.log('CONSOLE_ERRORS', errors.length, errors.join(' | '));
 await browser.close();

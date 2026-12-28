@@ -39,7 +39,7 @@ export const NAV_ITEMS = [
     demo: {
       view: 'pipes', condition: 'normal', popover: 'catalog',
       title: '供水与配水管网',
-      desc: '透明管壳内可见流动水芯与流向箭头；点击任一管段、阀门可单独启停，水流随之联动。'
+      desc: '透明管壁内可见湍流水芯与微气泡；点击任一管段、阀门可单独启停，相连管段按水流拓扑自动断流。'
     }
   },
   {

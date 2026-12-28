@@ -12,7 +12,7 @@ export function createWaterBodies() {
   geometry.rotateX(-Math.PI / 2);
 
   const upMat = createWaterMaterial({
-    zone: 0, colorDeep: '#1c6e78', colorShallow: '#4d9da3',
+    zone: 0, colorDeep: '#13515e', colorShallow: '#3a8994',
     flowDir: [0.2, 1.0], speed: 0.7, opacity: 0.93
   });
   const upMesh = new THREE.Mesh(geometry, upMat);
@@ -21,7 +21,7 @@ export function createWaterBodies() {
   group.add(upMesh);
 
   const downMat = createWaterMaterial({
-    zone: 1, colorDeep: '#156d77', colorShallow: '#46a2a8',
+    zone: 1, colorDeep: '#104b5a', colorShallow: '#358a96',
     flowDir: [0.42, 0.9], speed: 1.0, gateFoam: 0.75, opacity: 0.94
   });
   const downMesh = new THREE.Mesh(geometry, downMat);

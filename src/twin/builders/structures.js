@@ -67,16 +67,19 @@ function buildChannels(group, MAT, animated) {
     pickables.push(ch);
     group.add(ch);
 
-    // 渠首检修闸门（可独立开合）
+    // 渠首检修闸门（可独立开合，门叶与螺杆启闭机同步动画）
     const gateGroup = new THREE.Group();
-    const gate = createBox(w + 0.8, 3.4, 0.65, MAT.gate, cx, 4.9, -40);
+    const gateMat = MAT.gate.clone();
+    const gate = createBox(w + 0.8, 3.4, 0.65, gateMat, cx, 4.9, -40);
     gate.userData.baseY = 4.9;
     gateGroup.add(gate);
     gateGroup.add(createBox(0.7, 7.2, 0.7, MAT.steel, cx - w / 2 - 0.8, 7.6, -40));
     gateGroup.add(createBox(0.7, 7.2, 0.7, MAT.steel, cx + w / 2 + 0.8, 7.6, -40));
     gateGroup.add(createBox(w + 2.6, 0.7, 0.9, MAT.steelLight, cx, 11.2, -40));
     gateGroup.add(createBox(1.4, 0.9, 1.0, MAT.darkRoof, cx, 11.9, -40));
-    animated.intakeGates.push({ gate, index: idx });
+    const stem = createCylinder(0.09, 0.09, 5.0, MAT.steelLight, cx, 8.2, -40, 8);
+    gateGroup.add(stem);
+    animated.intakeGates.push({ gate, gateMat, stem, index: idx, open: 1 });
     tagPickable(gateGroup, `intake-gate-${idx + 1}`);
     pickables.push(gateGroup);
     group.add(gateGroup);
@@ -197,25 +200,41 @@ function buildPumpStation(group, MAT, animated) {
       rotor.add(blade);
     }
     unit.add(rotor);
-    animated.rotors.push({ rotor, index: i });
+    animated.rotors.push({ rotor, index: i, speed: 0 });
     tagPickable(unit, `pump-unit-${i + 1}`);
     pickables.push(unit);
     group.add(unit);
   });
 
-  // 三个独立出水口（弯管 + 液控蝶阀 + 手轮 + 电磁流量计）
+  // 三个独立出水口（弯管 + 液控蝶阀阀板 + 出口拍门 + 手轮 + 电磁流量计）
   [-44, -38, -32].forEach((mx, i) => {
     const outlet = new THREE.Group();
     outlet.add(createCylinder(0.44, 0.44, 3.4, MAT.steel, mx, py + 1.35, 19.2, 14));
     outlet.add(createBox(1.6, 1.6, 1.4, MAT.steel, mx, py + 1.35, 21));
     outlet.add(createBox(1.9, 0.22, 1.7, MAT.trim, mx, py + 2.25, 21));
-    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.09, 8, 18), MAT.warning);
+
+    // 蝶阀阀板：关闭时垂直封堵管流，开启时绕竖轴转 90° 与水流方向平行
+    const discPivot = new THREE.Group();
+    discPivot.position.set(mx, py + 1.35, 21);
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.09, 18), MAT.steelLight);
+    disc.rotation.x = Math.PI / 2;
+    discPivot.add(disc);
+    outlet.add(discPivot);
+
+    // 出口拍门：随开度绕顶部铰链抬起/落下
+    const flapPivot = new THREE.Group();
+    flapPivot.position.set(mx, py + 1.95, 21.78);
+    flapPivot.add(createBox(0.92, 0.92, 0.08, MAT.gate, 0, -0.46, 0));
+    outlet.add(flapPivot);
+
+    const wheelMat = MAT.warning.clone();
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.09, 8, 18), wheelMat);
     wheel.position.set(mx, py + 2.8, 21);
     wheel.rotation.x = Math.PI / 2;
     outlet.add(wheel);
     outlet.add(createCylinder(0.08, 0.08, 0.7, MAT.steelLight, mx, py + 2.45, 21));
     outlet.add(createBox(0.8, 0.9, 0.7, MAT.darkRoof, mx + 1.2, py + 1.35, 20.2));
-    animated.outletWheels.push({ wheel, index: i });
+    animated.outletWheels.push({ wheel, wheelMat, discPivot, flapPivot, index: i, open: 1 });
     tagPickable(outlet, `pump-outlet-${i + 1}`);
     pickables.push(outlet);
     group.add(outlet);
@@ -224,7 +243,7 @@ function buildPumpStation(group, MAT, animated) {
 }
 
 /** 十孔泄水闸：闸室土建、10 个独立闸孔、启闭机房、消力池 */
-function buildSluiceGate(group, MAT, animated) {
+function buildSluiceGate(group, MAT, animated, initialGateOpen) {
   const pickables = [];
   const startX = -6;
   const bayW = 8.2;
@@ -266,9 +285,10 @@ function buildSluiceGate(group, MAT, animated) {
     bay.add(gate);
     bay.add(createBox(1.2, 3.2, 1.2, MAT.steel, gx, crestY + 1.9, 0));
     bay.add(createBox(1.6, 1.0, 1.4, MAT.darkRoof, gx, crestY + 3.8, 0));
-    bay.add(createCylinder(0.12, 0.12, 8, MAT.steelLight, gx, 6.5, 0, 8));
+    const rod = createCylinder(0.12, 0.12, 8, MAT.steelLight, gx, 6.5, 0, 8);
+    bay.add(rod);
     bay.add(createBox(0.25, 8.5, 0.3, MAT.steel, gx - bayW / 2 + 0.95, 4.2, -1.2));
-    animated.bays.push({ gate, index: i + 1 });
+    animated.bays.push({ gate, rod, index: i + 1, open: initialGateOpen });
     tagPickable(bay, `sluice-bay-${i + 1}`);
     pickables.push(bay);
     group.add(bay);
@@ -368,43 +388,75 @@ export function createStructures(initialGateOpen = 0.48) {
     ...buildChannels(group, MAT, animated),
     buildForebay(group, MAT, animated),
     ...buildPumpStation(group, MAT, animated),
-    ...buildSluiceGate(group, MAT, animated),
+    ...buildSluiceGate(group, MAT, animated, initialGateOpen),
     ...buildSiteNodes(group, MAT)
   ];
-  let gateOpenCurrent = initialGateOpen;
+  const GATE_BASE = MAT.gate.color.clone();
+  const WARNING = MAT.warning.color.clone();
+  const ALARM = MAT.alarm.color.clone();
 
   return {
     group,
     pickables,
     update(dt, time, condition, states) {
       const isOn = (id) => states?.get(id)?.on !== false;
-      gateOpenCurrent += (condition.gateOpen - gateOpenCurrent) * Math.min(1, dt * 2.2);
+      const valvesOn = condition.valvesOpen !== false;
+      const approach = (rate) => Math.min(1, dt * rate);
+      const flowSpeed = condition.flowSpeed ?? 1;
 
-      animated.bays.forEach(({ gate, index }) => {
-        const open = isOn(`sluice-bay-${index}`) ? gateOpenCurrent : 0;
-        gate.position.y = gate.userData.baseY + open * 5.4;
+      // 十孔闸：每孔独立缓动升降，启闭机丝杆同步伸缩
+      animated.bays.forEach((bay) => {
+        const target = isOn(`sluice-bay-${bay.index}`) ? (condition.gateOpen ?? 0.48) : 0;
+        bay.open += (target - bay.open) * approach(1.9);
+        bay.gate.position.y = bay.gate.userData.baseY + bay.open * 5.4;
+        bay.rod.scale.y = Math.max(0.25, 1 - bay.open * 0.55);
+        bay.rod.position.y = 6.5 + bay.open * 2.3;
       });
-      animated.intakeGates.forEach(({ gate, index }) => {
-        const open = isOn(`intake-gate-${index + 1}`) && condition.valvesOpen ? 1 : 0;
-        gate.position.y = gate.userData.baseY + open * 1.9;
-        gate.material = open ? MAT.gate : MAT.alarm;
+
+      // 渠首检修闸门：门叶升降 + 螺杆伸缩 + 隔离色渐变
+      animated.intakeGates.forEach((g) => {
+        const active = isOn(`intake-gate-${g.index + 1}`) && valvesOn;
+        const target = active ? 1 : 0;
+        g.open += (target - g.open) * approach(1.6);
+        g.gate.position.y = g.gate.userData.baseY + g.open * 1.9;
+        g.stem.scale.y = 0.55 + g.open * 0.45;
+        g.stem.position.y = 6.2 + g.open * 2.0;
+        g.gateMat.color.lerp(active ? GATE_BASE : ALARM, approach(2.6));
+        g.gateMat.emissive.setHex(active ? 0x000000 : 0x4a2200);
       });
-      animated.rotors.forEach(({ rotor, index }) => {
-        if (isOn(`pump-unit-${index + 1}`) && index < condition.runningPumps) {
-          rotor.rotation.y += dt * (1.5 + condition.flowSpeed * 4.5);
-        }
+
+      // 水泵转子：带转动惯量的平滑启停
+      animated.rotors.forEach((r) => {
+        const active = isOn(`pump-unit-${r.index + 1}`) && r.index < (condition.runningPumps ?? 0);
+        const target = active ? 1.5 + flowSpeed * 4.5 : 0;
+        r.speed += (target - r.speed) * approach(1.5);
+        r.rotor.rotation.y += dt * r.speed;
       });
-      animated.outletWheels.forEach(({ wheel, index }) => {
-        const on = isOn(`pump-outlet-${index + 1}`) && condition.valvesOpen;
-        if (on) wheel.rotation.z += dt * 1.4;
-        wheel.material = on ? MAT.warning : MAT.alarm;
+
+      // 出水口：液控蝶阀阀板旋转 + 拍门抬起/落下 + 手轮随动
+      animated.outletWheels.forEach((o) => {
+        const active = isOn(`pump-outlet-${o.index + 1}`) && valvesOn;
+        const target = active ? 1 : 0;
+        const prev = o.open;
+        o.open += (target - prev) * approach(1.8);
+        o.discPivot.rotation.y = o.open * (Math.PI / 2);
+        o.flapPivot.rotation.x = -o.open * 1.02;
+        o.wheel.rotation.z += (o.open - prev) * Math.PI * 5;
+        o.wheelMat.color.lerp(active ? WARNING : ALARM, approach(2.6));
+        o.wheelMat.emissive.setHex(active ? 0x3a1d00 : 0x8a4100);
       });
-      animated.channelWaters.forEach(({ mat, index }) => {
-        mat.uniforms.uTime.value = time;
-        const on = index < 0 || (isOn(`intake-gate-${index + 1}`) && condition.valvesOpen);
-        mat.uniforms.uSpeed.value = on ? condition.flowSpeed : 0;
-        mat.uniforms.uAlarm.value = condition.alarm ? 1 : 0;
+
+      // 渠道水面：门关闭后渐停，避免瞬间静止
+      animated.channelWaters.forEach((c) => {
+        const active = c.index < 0 || (isOn(`intake-gate-${c.index + 1}`) && valvesOn);
+        const u = c.mat.uniforms;
+        u.uTime.value = time;
+        const targetSpeed = active ? flowSpeed : 0;
+        u.uSpeed.value += (targetSpeed - u.uSpeed.value) * approach(1.8);
+        const targetAlarm = condition.alarm ? 1 : 0;
+        u.uAlarm.value += (targetAlarm - u.uAlarm.value) * approach(2.5);
       });
+
       animated.alarmMeshes.forEach((mat) => {
         mat.emissive.setHex(condition.alarm ? 0x8a4100 : 0x000000);
         mat.emissiveIntensity = condition.alarm ? 0.55 : 0;

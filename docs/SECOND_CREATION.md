@@ -58,6 +58,7 @@ import 'hydro-twinkit/style.css';
 const viewer = ref(null);
 viewer.value.setCondition('flood');
 viewer.value.flyTo('pump');
+viewer.value.focusEntity('transformer-1', 'facility'); // 按实体包围盒精准对焦
 viewer.value.setLayerVisible('pipes', false);
 viewer.value.setEntityVisible('pump-house', false);
 viewer.value.select('sluice-gate', 'facility');
@@ -68,7 +69,7 @@ viewer.value.loadFacilityModel('pump-house', { baseUrl: '/models/' });
 ## 二、换成自己的工程场景（不碰渲染代码）
 
 1. **改品牌与默认值**：`src/config/site.config.js`（名称、免责声明、导航）、`src/config/visual.config.js`（介质配色、图层、视角）。
-2. **换设施与管线**：编辑 `src/domain/facilities.data.js` 与 `src/domain/pipelines.data.js`。`id` 需与三维构件 `userData.facilityId` / `userData.pipelineId` 对应；启动时 `assertDomainData()` 会提示格式错误。
+2. **换设施与管线**：编辑 `src/domain/facilities.data.js` 与 `src/domain/pipelines.data.js`。`id` 需与三维构件 `userData.facilityId` / `userData.pipelineId` 对应；启动时 `assertDomainData()` 会提示格式错误。在管线上用 `flowGate` 声明依赖的构件与上游管段，即可复用整套水流联动（详见 [DATA_SCHEMA.md](DATA_SCHEMA.md)）。
 3. **加工况**：在 `src/domain/conditions.data.js` 的 `CONDITIONS` 中追加一项，填齐水位、流量、流速、闸门开度、运行机组数与 `alarm`，UI 与三维会自动联动。
 4. **改场地形状**：`src/domain/site.data.js` 的 `SITE_TOPOLOGY` 同时控制 JS 地形高程与 GLSL 水面裁切，是替换岸线/水位/站区范围的统一入口。
 

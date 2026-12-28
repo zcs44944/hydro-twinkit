@@ -17,7 +17,8 @@ export {
   RAIN_PRESETS, WEATHER_PERIODS, rainRateFromIntensity, weatherLabelFromRate, createRainfallSeries
 } from './conditions.data.js';
 export {
-  validateFacility, validatePipeline, validateDomainData, buildEntityIndex, lookupEntity
+  validateFacility, validatePipeline, validateDomainData, buildEntityIndex, lookupEntity,
+  isEntityOn, resolvePipelineFlow, getDependentPipelines
 } from './schemas.js';
 
 export const ENTITY_INDEX = buildEntityIndex(FACILITIES, PIPELINES, FLOAT_LABELS);

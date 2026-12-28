@@ -7,7 +7,8 @@ import {
 import {
   CONDITIONS, DEFAULT_CONDITION_ID, RAIN_PRESETS, WEATHER_PERIODS,
   FACILITIES, PIPELINES, rainRateFromIntensity, weatherLabelFromRate,
-  createRainfallSeries, assertDomainData, createDemoScenario
+  createRainfallSeries, assertDomainData, createDemoScenario,
+  getDependentPipelines, resolvePipelineFlow
 } from '../domain/index.js';
 
 function nowText() {
@@ -105,7 +106,9 @@ export function useDashboardController() {
   function isEntityOn(id) { return entityState[id] !== false; }
   function toggleEntity(id) {
     entityState[id] = !isEntityOn(id);
-    showToast(`${id}：${isEntityOn(id) ? '已开启' : '已关闭'}`);
+    const linked = getDependentPipelines(id, PIPELINES);
+    const affected = linked.length ? ` · 联动 ${linked.length} 段管线` : '';
+    showToast(`${id}：${isEntityOn(id) ? '已开启' : '已关闭'}${affected}`);
   }
   function resetEntityStates() {
     Object.keys(entityState).forEach((k) => delete entityState[k]);
@@ -119,9 +122,33 @@ export function useDashboardController() {
   function closePopover() { activePopover.value = null; }
   function pick(id, kind) { viewerRef.value?.select(id, kind); }
   function clearSelection() { selected.value = null; viewerRef.value?.clearSelection(); }
-  function focusSelected(viewId) {
-    if (viewId) setView(viewId);
+  /** 按实体实际包围盒精准定位；自定义场景无三维对象时回退到 viewId */
+  function focusSelected(id, kind) {
+    if (id && viewerRef.value?.focusEntity(id, kind)) return;
+    const item = id
+      ? (FACILITIES.find((f) => f.id === id) || PIPELINES.find((p) => p.id === id))
+      : null;
+    if (item?.viewId) setView(item.viewId);
   }
+  /** 与当前选中构件存在水流联动关系的管段及实时过流状态 */
+  const linkedPipelines = computed(() => {
+    const sel = selected.value;
+    if (!sel) return [];
+    const flow = resolvePipelineFlow(PIPELINES, entityState, metrics.value.valvesOpen !== false);
+    return getDependentPipelines(sel.id, PIPELINES).map((id) => {
+      const pipe = PIPELINES.find((p) => p.id === id);
+      return { id, name: pipe?.name || id, on: flow.get(id) === true };
+    });
+  });
+  /** 当前选中实体的实际通水 / 运行状态（含上游拓扑联动） */
+  const selectedOn = computed(() => {
+    const sel = selected.value;
+    if (!sel) return true;
+    if (sel.kind === 'pipeline') {
+      return resolvePipelineFlow(PIPELINES, entityState, metrics.value.valvesOpen !== false).get(sel.id) === true;
+    }
+    return isEntityOn(entityState, sel.id);
+  });
   function toggleSidebar(side) {
     if (side === 'left') leftCollapsed.value = !leftCollapsed.value;
     else rightCollapsed.value = !rightCollapsed.value;
@@ -178,7 +205,7 @@ export function useDashboardController() {
     extraLegend: EXTRA_LEGEND_ITEMS, facilities: FACILITIES, pipelines: PIPELINES,
     rainPresets: RAIN_PRESETS, weatherPeriods: WEATHER_PERIODS,
     conditionList: Object.values(CONDITIONS),
-    metrics, rainIntensity, rainRate, weatherLabel, rainChart, unitRows,
+    metrics, rainIntensity, rainRate, weatherLabel, rainChart, unitRows, linkedPipelines, selectedOn,
     setCondition, setRain, setWeatherPeriod, setView, resetView,
     toggleLayer, toggleFacility, isEntityOn, toggleEntity, resetEntityStates,
     setMeasureMode, togglePopover, closePopover, pick, clearSelection, focusSelected,
