@@ -35,6 +35,11 @@ await page.getByRole('button', { name: /泄洪排涝/ }).first().click();
 await page.waitForTimeout(1800);
 await page.screenshot({ path: path.join(OUT_DIR, 'preview-flood.png') });
 
+// 大坝高差与暴雨泄流特写（导航第 4 幕）
+await page.getByRole('button', { name: /水资源监测与调度/ }).first().click();
+await page.waitForTimeout(2600);
+await page.screenshot({ path: path.join(OUT_DIR, 'preview-dam.png') });
+
 // 打开设施清单并截图
 await page.getByRole('button', { name: '设施清单' }).first().click();
 await page.waitForTimeout(600);

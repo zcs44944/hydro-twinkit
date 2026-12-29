@@ -60,10 +60,18 @@ export class SceneRuntime {
   _initScene() {
     const { fogColor, fogDensity, skyRadius } = this.config.lighting;
     this.scene = new THREE.Scene();
+    this.baseFogColor = new THREE.Color(fogColor);
+    this.stormFogColor = new THREE.Color(0x6d7c86);
+    this.baseFogDensity = fogDensity;
     this.scene.fog = new THREE.FogExp2(fogColor, fogDensity);
+    this.skyUniforms = { uRain: { value: 0 } };
     const sky = new THREE.Mesh(
       new THREE.SphereGeometry(skyRadius, 32, 20),
-      new THREE.ShaderMaterial({ vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false })
+      new THREE.ShaderMaterial({
+        uniforms: this.skyUniforms,
+        vertexShader: SKY_VERT, fragmentShader: SKY_FRAG,
+        side: THREE.BackSide, depthWrite: false
+      })
     );
     sky.name = 'sky-dome';
     this.scene.add(sky);
@@ -98,8 +106,24 @@ export class SceneRuntime {
     sun.shadow.camera.far = 480;
     const d = cfg.shadowBounds;
     Object.assign(sun.shadow.camera, { left: -d, right: d, top: d, bottom: -d, bias: -0.0005 });
+    this.sunLight = sun;
+    this.baseSunIntensity = cfg.sunIntensity;
     this.scene.add(sun);
     this.scene.add(new THREE.AmbientLight(cfg.ambientColor, cfg.ambientIntensity));
+  }
+
+  /** 阴雨氛围：天空阴云、雾浓度与日照强度随降雨平滑过渡 */
+  setAtmosphere(rain = 0) {
+    const target = Math.max(0, Math.min(1, rain || 0));
+    if (!this.skyUniforms) return;
+    const k = this.skyUniforms.uRain.value;
+    const next = k + (target - k) * 0.06;
+    this.skyUniforms.uRain.value = next;
+    if (this.scene.fog) {
+      this.scene.fog.color.copy(this.baseFogColor).lerp(this.stormFogColor, next);
+      this.scene.fog.density = this.baseFogDensity * (1 + next * 1.5);
+    }
+    if (this.sunLight) this.sunLight.intensity = this.baseSunIntensity * (1 - next * 0.42);
   }
 
   _observeResize() {

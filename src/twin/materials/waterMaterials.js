@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import {
   WATER_VERT, WATER_FRAG, CHANNEL_WATER_VERT, CHANNEL_WATER_FRAG,
   PIPE_WATER_VERT, PIPE_WATER_FRAG,
-  SPILLWAY_VERT, SPILLWAY_FRAG
+  SPILLWAY_VERT, SPILLWAY_FRAG,
+  DAM_JET_VERT, DAM_JET_FRAG
 } from '../geometry/shaders.js';
 
 /** 库区 / 河道水面材质工厂 */
@@ -27,6 +28,7 @@ export function createWaterMaterial(options = {}) {
       uOpacity: { value: opacity },
       uWaveAmp: { value: waveAmp },
       uGateFoam: { value: gateFoam },
+      uRain: { value: 0 },
       uAlarm: { value: 0 },
       uZone: { value: zone },
       uColorDeep: { value: new THREE.Color(colorDeep) },
@@ -72,6 +74,24 @@ export function createSpillwayMaterial(width = 6.0) {
     },
     vertexShader: SPILLWAY_VERT,
     fragmentShader: SPILLWAY_FRAG,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+}
+
+/** 大坝溢流表孔水舌材质工厂（每孔独立开度 uniform） */
+export function createDamJetMaterial(width = 10, weirY = 11.8) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uFlowSpeed: { value: 1 },
+      uOpen: { value: 0 },
+      uWidth: { value: width },
+      uWeirY: { value: weirY }
+    },
+    vertexShader: DAM_JET_VERT,
+    fragmentShader: DAM_JET_FRAG,
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide

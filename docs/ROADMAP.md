@@ -20,8 +20,8 @@
 
 | 项 | 内容 |
 | --- | --- |
-| 交付 | `src/twin/builders/structures.js`、`src/twin/core/Interactions.js`、`src/twin/core/LayerRegistry.js`、`src/domain/facilities.data.js` |
-| 能力 | 40+ 个细粒度程序化构件（泵房、3 台机组与独立出水口、前池、两条进水渠与渠首闸门、十孔独立闸孔、消力池、管理站、主变、监测点等）；射线拾取、**表面自发光+轮廓线紧贴高亮**、实时指标详情卡、单体显隐与独立启停 |
+| 交付 | `src/twin/builders/structures.js`、`src/twin/builders/dam.js`、`src/twin/core/Interactions.js`、`src/twin/core/LayerRegistry.js`、`src/domain/facilities.data.js` |
+| 能力 | 48 个细粒度程序化构件（23.7 m 拦河重力拱坝与 5 孔弧形闸门/2 底孔、泵房、3 台机组与独立出水口、前池、两条进水渠与渠首闸门、十孔独立闸孔、消力池、管理站、主变、监测点等）；射线拾取、**表面自发光+轮廓线紧贴高亮**、实时指标详情卡、单体显隐与独立启停 |
 | 验收 | 点击任一单体显示编号、实时模拟指标与设计参数；可单独开关机组/出水口/闸孔/阀门/管段并联动动画；隐藏对象不再被点中 |
 | 扩展点 | 在设施数据中设置 `modelUrl` 由 `GlbAssetLoader` 按需加载 glb/glTF 替换程序化占位几何 |
 
@@ -38,7 +38,7 @@
 | 项 | 内容 |
 | --- | --- |
 | 交付 | `src/domain/conditions.data.js`、`src/ui/useDashboardController.js`、`src/views/OperationDashboard.vue` |
-| 能力 | 正常输水 / 小流量 / 泄洪排涝 / 检修关阀四种工况；水位、闸门开度、机组启停、阀门隔离、雨幕、预警色的联动；闸室河槽开挖 + 十孔泄流水舌随开度显现/消失；上下游水位、扬程、效率、流量、机组状态与运行提示面板 |
+| 能力 | 正常输水 / 小流量 / 泄洪排涝 / 检修关阀四种工况；库区 / 渠首 / 下游三级水位（落差 3~10 m）按真实时间平滑涨落、湿岸带与高水位痕迹、坝面水尺、弧形闸门与十孔闸泄流水舌、机组启停、阀门隔离、斜向雨丝与水面雨纹、预警色的联动；上下游水位、扬程、效率、流量、机组状态与运行提示面板 |
 | 验收 | 切换工况后三维与指标面板同步变化；雨量档位可覆盖工况默认降雨；所有数据均标为前端模拟 |
 
 ## 阶段五 · 体验优化与测量工具（已完成初始版，持续迭代）
@@ -46,7 +46,7 @@
 | 项 | 内容 |
 | --- | --- |
 | 交付 | `src/twin/core/Interactions.js`（测量）、`src/config/visual.config.js`（视角与图例）、`src/ui/components/ToolPopover.vue` |
-| 能力 | 距离与高程测量、4 组预设视角平滑飞行、图层管理、图例、设施与管线清单 |
+| 能力 | 距离与高程测量、6 组预设视角平滑飞行、按实体包围盒精准定位、图层管理、图例、设施与管线清单、可折叠左右侧栏 |
 | 待迭代 | 大量 glb 资产的 Draco/Meshopt 压缩与合批；地形 DEM / 真实影像瓦片适配器；移动端交互适配 |
 
 ## 阶段六 · 文档、复用与开源发布（已完成）
@@ -56,6 +56,14 @@
 | 交付 | `README.md`、`docs/ARCHITECTURE.md`、`docs/DATA_SCHEMA.md`、`docs/SECOND_CREATION.md`、本规划文档、`vite.lib.config.js` |
 | 能力 | 其他 Vue 3 项目可直接引入 `<HydroTwinViewer>` 或插件；Schema 校验与二创指南降低上手成本；Actions 自动部署 Pages |
 | 验收 | 仅修改 `src/config` 与 `src/domain` 即可换成另一套工程场景，无需改动 `src/twin` |
+
+## 阶段七 · 大坝高差与写实环境（已完成初始版，持续迭代）
+
+| 项 | 内容 |
+| --- | --- |
+| 交付 | `src/twin/builders/dam.js`、`src/twin/builders/terrain.js`、`src/twin/builders/rain.js`、`src/domain/site.data.js`、`src/twin/geometry/spatial.js` |
+| 能力 | 上游拦河重力拱坝（阶梯坝面、5 孔溢流表孔与弧形闸门、2 底孔、坝顶道路、水尺、坝趾消力池）；库区深切峡谷、下游河槽与漫滩阶地、30~40 m 背景山脊；多层树冠林木、灌木草丛、河岸块石与道路照明；斜向实例化雨丝、水面雨点涟漪与阴云雾光联动；地形湿岸带与高水位消落痕迹 |
+| 验收 | 工况切换时三级水位明显涨落且岸线留下水痕；单孔弧形闸门启闭带动泄流水舌增减；暴雨时雨丝、涟漪与天空同步变化；全场景无控制台报错 |
 
 ---
 

@@ -24,17 +24,19 @@ export const EXTRA_LEGEND_ITEMS = [
 
 /** 场景图层注册表（id 与 LayerRegistry 一一对应） */
 export const LAYER_DEFINITIONS = [
-  { id: 'terrain', name: '地形与道路', defaultOn: true, desc: '数字高程地形、护坡与场区道路' },
-  { id: 'water', name: '河湖水面', defaultOn: true, desc: '上下游水体及水位联动效果' },
+  { id: 'terrain', name: '地形与道路', defaultOn: true, desc: '高差地形、岩层护坡、场区道路与照明' },
+  { id: 'water', name: '河湖水面', defaultOn: true, desc: '库区 / 渠首 / 下游三级水面与雨纹联动' },
+  { id: 'dam', name: '拦河大坝', defaultOn: true, desc: '重力拱坝、溢流表孔、底孔与坝趾消力池' },
   { id: 'structures', name: '水工建筑物', defaultOn: true, desc: '泵站、进水渠、泄水闸、阀门与检查井' },
   { id: 'pipes', name: '管网与节点', defaultOn: true, desc: '输水 / 排水 / 溢流管线与湍流水流' },
-  { id: 'vegetation', name: '绿化植被', defaultOn: true, desc: '实例化树木与场地绿化' },
+  { id: 'vegetation', name: '绿化植被', defaultOn: true, desc: '多层树冠林木、灌木草丛与坡面绿化' },
   { id: 'labels', name: '三维标注', defaultOn: true, desc: 'DOM 投影浮动数据标签' }
 ];
 
 /** 预设相机视角：position / target 均为世界坐标 [x, y, z]（米） */
 export const VIEW_PRESETS = {
-  overview: { name: '全局总览', shortcut: '全', icon: '◎', position: [108, 80, 128], target: [-4, 4, 2] },
+  overview: { name: '全局总览', shortcut: '全', icon: '◎', position: [148, 108, 178], target: [-32, 6, -26] },
+  dam: { name: '拦河大坝', shortcut: '坝', icon: '◭', position: [-142, 44, -46], target: [-62, 8, -112] },
   pump: { name: '泵站特写', shortcut: '泵', icon: '⚙', position: [-6, 34, 64], target: [-38, 7, 14] },
   pipes: { name: '管网细节', shortcut: '网', icon: '⛓', position: [10, 42, 94], target: [-48, 7, 42] },
   sluice: { name: '闸室近景', shortcut: '闸', icon: '▤', position: [68, 32, 48], target: [34, 6, 0] },
@@ -45,6 +47,7 @@ export const DEFAULT_VIEW_ID = 'overview';
 
 /** 图层面板中的单体快捷显隐项 */
 export const QUICK_FACILITY_TOGGLES = [
+  { id: 'dam-main', name: '拦河重力拱坝' },
   { id: 'pump-house', name: '主泵站厂房' },
   { id: 'sluice-gate', name: '泄水闸室' },
   { id: 'intake-1', name: '1# 进水渠' },

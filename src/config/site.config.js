@@ -6,7 +6,7 @@ export const SITE_CONFIG = {
   name: '水工数字孪生套件',
   cnName: '水工数字孪生套件',
   brandLogo: 'H',
-  title: '泵站 · 闸室 · 管网三维可视化',
+  title: '大坝 · 泵站 · 闸室 · 管网三维可视化',
   enName: '开源可复用 · 泵站闸室管网三维演示',
   version: 'v0.1.0',
   disclaimer: '纯前端静态演示 · 全部数据为模拟值 · 不接入业务系统',
@@ -23,7 +23,7 @@ export const NAV_ITEMS = [
     demo: {
       view: 'overview', condition: 'normal', popover: null,
       title: '枢纽总览',
-      desc: '泵站、十孔泄水闸、两条进水渠与输水/排水/溢流管网构成完整演示场景。全部数据与动画均为前端模拟。'
+      desc: '拦河重力拱坝、库区、泵站、十孔泄水闸与输水/排水/溢流管网构成完整高差场景。全部数据与动画均为前端模拟。'
     }
   },
   {
@@ -45,9 +45,9 @@ export const NAV_ITEMS = [
   {
     id: 'resource', label: '水资源监测与调度', enabled: true,
     demo: {
-      view: 'overview', condition: 'low', popover: null,
-      title: '低负荷水量调度',
-      desc: '小流量工况下仅 1# 机组运行，闸门小开度、流速减缓，上游水位小幅抬升，雨量与水位曲线同步变化。'
+      view: 'dam', condition: 'flood', popover: null,
+      title: '大坝蓄泄与水位涨落',
+      desc: '库区、渠首与下游三级水面形成明显高差；暴雨工况下库水位涨至 12.60 m，五孔弧形闸门逐孔泄流，坝趾水雾翻腾。'
     }
   },
   {

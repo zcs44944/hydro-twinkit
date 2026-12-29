@@ -7,8 +7,9 @@
  * @property {string} name         工况全称
  * @property {string} short        简称
  * @property {string} tag          状态标签
- * @property {number} upstream     上游水位 (m)
- * @property {number} downstream   下游水位 (m)
+ * @property {number} reservoir    库区水位 (m，大坝上游)
+ * @property {number} upstream     渠首水位 (m，大坝下游 / 进水渠)
+ * @property {number} downstream   下游河道水位 (m)
  * @property {number} head         扬程 (m)
  * @property {number} efficiency   机组效率 (%)
  * @property {number} flow         总流量 (m³/s)
@@ -27,43 +28,43 @@
 export const CONDITIONS = {
   normal: {
     id: 'normal', name: '正常输水', short: '正常', tag: '正常',
-    upstream: 5.60, downstream: 1.98, head: 3.62, efficiency: 61.7,
+    reservoir: 9.00, upstream: 5.60, downstream: 1.98, head: 3.62, efficiency: 61.7,
     flow: 402, pumpPower: 1.83, rain: 0.15, flowSpeed: 1.0,
     gateOpen: 0.48, runningPumps: 2, valvesOpen: true, alarm: false,
     hint: [
       '当前枢纽处于正常供水工况，机组与闸门按调度曲线运行。',
-      '上游水位 5.60 m，下游水位 1.98 m，水头差 3.62 m。',
+      '库区水位 9.00 m，渠首 5.60 m，下游 1.98 m，两级跌水清晰可见。',
       '2#、1# 水泵机组并网运行，3# 机组热备用。'
     ],
     statusText: '正常输水 · 机组稳定运行'
   },
   low: {
     id: 'low', name: '小流量供水', short: '小流量', tag: '节能',
-    upstream: 5.82, downstream: 1.86, head: 3.96, efficiency: 54.2,
+    reservoir: 9.70, upstream: 6.30, downstream: 1.42, head: 4.88, efficiency: 54.2,
     flow: 168, pumpPower: 0.92, rain: 0.0, flowSpeed: 0.42,
     gateOpen: 0.18, runningPumps: 1, valvesOpen: true, alarm: false,
     hint: [
       '夜间低负荷工况：仅 1# 机组低频运行，闸门保持小开度。',
-      '管网流速降低，上游水位小幅抬升至 5.82 m。',
+      '下泄流量减小，库区与渠首水位分别抬升至 9.70 m / 6.30 m。',
       '建议关注渠道淤积与取水口漂浮物情况。'
     ],
     statusText: '小流量运行 · 单机组节能模式'
   },
   flood: {
     id: 'flood', name: '泄洪排涝', short: '泄水', tag: '预警',
-    upstream: 6.54, downstream: 2.76, head: 3.78, efficiency: 72.4,
+    reservoir: 12.60, upstream: 9.20, downstream: 4.55, head: 4.65, efficiency: 72.4,
     flow: 826, pumpPower: 1.83, rain: 1.0, flowSpeed: 2.2,
     gateOpen: 1.0, runningPumps: 3, valvesOpen: true, alarm: true,
     hint: [
-      '强降雨工况：上游水位超汛限 6.54 m，十孔闸门全开泄洪。',
-      '三台机组全部投入运行，下游流速显著增大。',
-      '注意下游消力池冲刷与沿岸防汛巡查。'
+      '强降雨工况：库区水位 12.60 m 超汛限，大坝溢流表孔与十孔闸全开。',
+      '三台机组全部投入运行，下游河道水位涨至 4.55 m，流速显著增大。',
+      '注意坝趾消力池与下游消力池冲刷，加强沿岸防汛巡查。'
     ],
     statusText: '泄洪排涝 · 高水位预警'
   },
   maintenance: {
     id: 'maintenance', name: '检修关阀', short: '检修', tag: '停运',
-    upstream: 5.42, downstream: 1.72, head: 3.70, efficiency: 0,
+    reservoir: 8.50, upstream: 5.10, downstream: 1.20, head: 3.90, efficiency: 0,
     flow: 0, pumpPower: 0, rain: 0.0, flowSpeed: 0.0,
     gateOpen: 0.0, runningPumps: 0, valvesOpen: false, alarm: true,
     hint: [

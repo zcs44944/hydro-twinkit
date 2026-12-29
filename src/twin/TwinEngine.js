@@ -6,6 +6,7 @@ import { SceneInteractions } from './core/Interactions.js';
 import { createTerrain, createVegetation } from './builders/terrain.js';
 import { createRainSystem } from './builders/rain.js';
 import { createWaterBodies } from './builders/water.js';
+import { createDam } from './builders/dam.js';
 import { createStructures } from './builders/structures.js';
 import { createPipeNetwork } from './builders/pipelines.js';
 import { disposeGroup } from './geometry/primitives.js';
@@ -51,6 +52,7 @@ export class TwinEngine {
     this.terrain = (builders.terrain || createTerrain)();
     this.vegetation = (builders.vegetation || createVegetation)();
     this.water = (builders.water || createWaterBodies)();
+    this.dam = (builders.dam || createDam)();
     this.structures = (builders.structures || (() => createStructures(condition.gateOpen ?? 0.48)))();
     this.pipes = (builders.pipelines || createPipeNetwork)(pipelines);
     this.rain = (builders.rain || createRainSystem)();
@@ -58,14 +60,21 @@ export class TwinEngine {
     this.registry.registerLayer('terrain', this.terrain);
     this.registry.registerLayer('vegetation', this.vegetation);
     this.registry.registerLayer('water', this.water.group);
+    this.registry.registerLayer('dam', this.dam.group);
     this.registry.registerLayer('structures', this.structures.group);
     this.registry.registerLayer('pipes', this.pipes.group);
     this.registry.registerLayer('labels', { visible: true });
     this.registry.applyDefaults();
 
-    [this.terrain, this.vegetation, this.water.group, this.structures.group, this.pipes.group, this.rain.points]
+    const rainObj = this.rain.group || this.rain.points;
+    [this.terrain, this.vegetation, this.water.group, this.dam.group, this.structures.group, this.pipes.group, rainObj]
       .forEach((obj) => obj && scene.add(obj));
 
+    this.dam.pickables?.forEach((obj) => {
+      if (obj.userData.facilityId) {
+        this.registry.registerEntity(obj.userData.facilityId, obj, 'facility', 'dam');
+      }
+    });
     this.structures.pickables?.forEach((obj) => {
       if (obj.userData.facilityId) {
         this.registry.registerEntity(obj.userData.facilityId, obj, 'facility', 'structures');
@@ -83,7 +92,7 @@ export class TwinEngine {
   _initInteractions() {
     this.interactions = new SceneInteractions(this.canvas, this.runtime.camera, {
       getTargets: (forMeasure) => forMeasure
-        ? [this.terrain, this.structures.group, this.pipes.group, this.water.group]
+        ? [this.terrain, this.dam.group, this.structures.group, this.pipes.group, this.water.group]
         : this.registry.getPickables(),
       onPick: ({ id, kind, point }) => this.select(id, kind, point),
       onEmptyClick: () => this.clearSelection(),
@@ -99,10 +108,13 @@ export class TwinEngine {
       this.entityStates,
       this.condition.valvesOpen !== false
     );
-    this.water.update?.(elapsed, this.condition);
+    this.terrain.update?.(this.condition);
+    this.water.update?.(dt, elapsed, this.condition);
+    this.dam.update?.(dt, elapsed, this.condition, this.entityStates);
     this.structures.update?.(dt, elapsed, this.condition, this.entityStates);
     this.pipes.update?.(dt, elapsed, this.condition, this.entityStates, flowActive);
     this.rain.update?.(dt, this.condition.rain);
+    this.runtime.setAtmosphere?.(this.condition.rain ?? 0);
   }
 
   // ── 高层 API ──────────────────────────────────────────────
@@ -204,7 +216,8 @@ export class TwinEngine {
 
   dispose() {
     this.interactions.dispose();
-    [this.terrain, this.vegetation, this.water.group, this.structures.group, this.pipes.group, this.rain.points]
+    [this.terrain, this.vegetation, this.water.group, this.dam.group, this.structures.group, this.pipes.group,
+      this.rain.group || this.rain.points]
       .forEach((obj) => obj && disposeGroup(obj));
     this.runtime.dispose();
   }

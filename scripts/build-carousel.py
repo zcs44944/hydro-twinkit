@@ -7,13 +7,14 @@ from pathlib import Path
 from PIL import Image
 
 ASSETS = Path(__file__).resolve().parent.parent / 'docs' / 'assets'
-SIZE = (960, 600)
-HOLD_MS = 2400
-FADE_MS = 220
-FADE_STEPS = 3
+SIZE = (880, 550)
+HOLD_MS = 2200
+FADE_MS = 200
+FADE_STEPS = 2
 
 SCENES = [
     'preview-overview.png',
+    'preview-dam.png',
     'preview-detail.png',
     'preview-locate-transformer.png',
     'preview-outlet-off.png',

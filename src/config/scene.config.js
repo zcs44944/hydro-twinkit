@@ -40,7 +40,7 @@ export const SCENE_CONFIG = {
   },
   water: {
     meshSize: 1100,
-    segments: 160
+    segments: 120
   },
   terrain: {
     meshSize: 1100,
@@ -48,12 +48,12 @@ export const SCENE_CONFIG = {
   },
   vegetation: {
     seed: 20261228,
-    maxSpots: 260,
-    attempts: 900
+    maxSpots: 340,
+    attempts: 1600
   },
   rain: {
-    count: 2200,
-    spread: 240,
-    maxHeight: 80
+    count: 2400,
+    spread: 260,
+    maxHeight: 90
   }
 };

@@ -35,7 +35,7 @@ const entityStates = {
 | --- | --- | --- |
 | `id` | string | 唯一标识，与三维构件 `userData.facilityId` 对应 |
 | `name` / `code` | string | 展示名称与编号 |
-| `category` | `'pump' \| 'pumpUnit' \| 'outlet' \| 'basin' \| 'channel' \| 'intakeGate' \| 'rack' \| 'gate' \| 'sluiceBay' \| 'valve' \| 'well' \| 'building' \| 'equipment' \| 'sensor'` | 构件类别 |
+| `category` | `'dam' \| 'damBay' \| 'damOutlet' \| 'pump' \| 'pumpUnit' \| 'outlet' \| 'basin' \| 'channel' \| 'intakeGate' \| 'rack' \| 'gate' \| 'sluiceBay' \| 'valve' \| 'well' \| 'building' \| 'equipment' \| 'sensor'` | 构件类别 |
 | `layer` | string | 所属图层 id，须在 `layers` 中注册 |
 | `position` | `[x, y, z]` | 世界坐标（米） |
 | `size` | `[w, h, d]` | 参考尺寸（米） |
@@ -79,7 +79,7 @@ flowGate: {
 ```js
 normal: {
   id: 'normal', name: '正常输水', short: '正常', tag: '正常',
-  upstream: 5.60, downstream: 1.98, head: 3.62, efficiency: 61.7,
+  reservoir: 9.00, upstream: 5.60, downstream: 1.98, head: 3.62, efficiency: 61.7,
   flow: 402, pumpPower: 1.83, rain: 0.15, flowSpeed: 1.0,
   gateOpen: 0.48, runningPumps: 2, valvesOpen: true, alarm: false,
   hint: ['提示一', '提示二'], statusText: '正常输水 · 机组稳定运行'
@@ -90,17 +90,18 @@ normal: {
 
 | 字段 | 联动效果 |
 | --- | --- |
-| `upstream` / `downstream` | 上下游水面升降 |
+| `reservoir` / `upstream` / `downstream` | 库区、渠首与下游三级水面升降（按真实时间平滑插值），并驱动地形湿岸带、高水位痕迹与坝面水尺读数 |
 | `flowSpeed` | 水面风浪与渠道流速、管内湍流水芯流速与微气泡、机组转子转速 |
-| `gateOpen` | 十孔闸门开度与闸前翻花强度 |
+| `gateOpen` | 十孔闸门与大坝五孔弧形闸门开度、泄流水舌与翻花强度 |
 | `runningPumps` | 运行机组数量（转子启停） |
 | `valvesOpen` + `alarm` | 关阀隔离时管网琥珀色高亮；`alarm` 触发闸门与水体的预警色调 |
-| `rain` | 雨幕粒子密度与 24h 雨量过程图 |
+| `rain` | 斜向雨丝密度/长度、水面雨点涟漪、天空阴云与雾光联动、24h 雨量过程图 |
 
 ## Label / Layer / View
 
 - **Label**：`{ id, anchor: [x,y,z], kind, layer, text(condition) => string }`。`layer` 控制它随哪个图层显隐。
-- **Layer**：`{ id, name, defaultOn, desc }`，`id` 须与引擎注册的图层一致：`terrain`、`water`、`structures`、`pipes`、`vegetation`、`labels`。
+- **Layer**：`{ id, name, defaultOn, desc }`，`id` 须与引擎注册的图层一致：`terrain`、`water`、`dam`、`structures`、`pipes`、`vegetation`、`labels`。
+- **场地拓扑 `SITE_TOPOLOGY`**：`src/domain/site.data.js` 中的 `levels`、`shorelines`、`platform`、`channels`、`forebay`、`dam` 同时驱动 `terrainHeight()` 与 `ZONE_GLSL` 水面裁切；修改大坝位置或库区高程时只需改此一处，JS 地形与 GLSL 水面自动保持同源。
 - **View**：`{ name, shortcut, position: [x,y,z], target: [x,y,z] }`。
 
 ## 自定义介质配色
