@@ -35,7 +35,7 @@ const entityStates = {
 | --- | --- | --- |
 | `id` | string | 唯一标识，与三维构件 `userData.facilityId` 对应 |
 | `name` / `code` | string | 展示名称与编号 |
-| `category` | `'dam' \| 'damBay' \| 'damOutlet' \| 'pump' \| 'pumpUnit' \| 'outlet' \| 'basin' \| 'channel' \| 'intakeGate' \| 'rack' \| 'gate' \| 'sluiceBay' \| 'valve' \| 'well' \| 'building' \| 'equipment' \| 'sensor'` | 构件类别 |
+| `category` | `'dam' \| 'damBay' \| 'damDeep' \| 'damOutlet' \| 'damPowerhouse' \| 'damTurbine' \| 'damIntake' \| 'damLock' \| 'damLockGate' \| 'damLift' \| 'damCrane' \| 'damGauge' \| 'pump' \| 'pumpUnit' \| 'outlet' \| 'basin' \| 'channel' \| 'intakeGate' \| 'rack' \| 'gate' \| 'sluiceBay' \| 'valve' \| 'well' \| 'building' \| 'equipment' \| 'sensor'` | 构件类别 |
 | `layer` | string | 所属图层 id，须在 `layers` 中注册 |
 | `position` | `[x, y, z]` | 世界坐标（米） |
 | `size` | `[w, h, d]` | 参考尺寸（米） |
@@ -101,7 +101,7 @@ normal: {
 
 - **Label**：`{ id, anchor: [x,y,z], kind, layer, text(condition) => string }`。`layer` 控制它随哪个图层显隐。
 - **Layer**：`{ id, name, defaultOn, desc }`，`id` 须与引擎注册的图层一致：`terrain`、`water`、`dam`、`structures`、`pipes`、`vegetation`、`labels`。
-- **场地拓扑 `SITE_TOPOLOGY`**：`src/domain/site.data.js` 中的 `levels`、`shorelines`、`platform`、`channels`、`forebay`、`dam` 同时驱动 `terrainHeight()` 与 `ZONE_GLSL` 水面裁切；修改大坝位置或库区高程时只需改此一处，JS 地形与 GLSL 水面自动保持同源。
+- **场地拓扑 `SITE_TOPOLOGY`**：`src/domain/site.data.js` 中的 `levels`、`shorelines`、`headriver`、`platform`、`channels`、`intakeMouth`、`forebay`、`dam` 同时驱动 `terrainHeight()` 与 `ZONE_GLSL` 三级水面裁切；`dam` 段声明坝轴、堰顶、三层孔口、坝后厂房与通航建筑物参数。厂区地坪 `levels.apron = 13.50 m` 高于渠首设计洪水位 `9.20 m`，保证泵站与管网不被淹没；修改任一拓扑参数时 JS 地形与 GLSL 水面自动保持同源。
 - **View**：`{ name, shortcut, position: [x,y,z], target: [x,y,z] }`。
 
 ## 自定义介质配色

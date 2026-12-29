@@ -67,7 +67,10 @@ const CATEGORIES = {
   channel: '进水渠', intakeGate: '渠首闸门', rack: '拦污栅',
   gate: '泄水闸室', sluiceBay: '泄水闸孔', valve: '控制阀门',
   well: '检查井', building: '管理建筑', equipment: '配电设备', sensor: '监测点位',
-  dam: '拦河大坝', damBay: '溢流表孔', damOutlet: '坝身底孔'
+  dam: '拦河大坝', damBay: '溢流表孔', damDeep: '泄洪深孔', damOutlet: '导流底孔',
+  damPowerhouse: '坝后厂房', damTurbine: '水轮机组', damIntake: '坝身进水口',
+  damLock: '五级船闸', damLockGate: '人字闸门', damLift: '垂直升船机',
+  damCrane: '坝顶门机', damGauge: '坝面水尺'
 };
 const categoryLabel = computed(() => CATEGORIES[props.item?.category] || (props.kind === 'pipeline' ? '管网管段' : '水工构件'));
 const statusText = computed(() => {
@@ -107,9 +110,13 @@ const liveRows = computed(() => {
   } else if (item.category === 'dam') {
     rows.push(['库区水位', `${(c.reservoir ?? c.upstream + 3.4).toFixed(2)} m`]);
     rows.push(['坝体水头差', `${((c.reservoir ?? c.upstream + 3.4) - c.downstream).toFixed(2)} m`]);
-  } else if (item.category === 'damBay' || item.category === 'damOutlet') {
-    rows.push(['当前泄量', off ? '0 m³/s（关闭）' : `${Math.round((item.category === 'damBay' ? 96 : 58) * (c.gateOpen ?? 0.5))} m³/s`]);
+  } else if (item.category === 'damBay' || item.category === 'damDeep' || item.category === 'damOutlet') {
+    const cap = item.category === 'damBay' ? 110 : item.category === 'damDeep' ? 86 : 58;
+    rows.push(['当前泄量', off ? '0 m³/s（关闭）' : `${Math.round(cap * (c.gateOpen ?? 0.5))} m³/s`]);
     rows.push(['库区水位', `${(c.reservoir ?? c.upstream + 3.4).toFixed(2)} m`]);
+  } else if (item.category === 'damTurbine') {
+    rows.push(['工况出力', off ? '0 MW（停机）' : `${Math.round((c.flowSpeed ?? 1) * 120)} MW`]);
+    rows.push(['工作水头', `${((c.reservoir ?? c.upstream + 3.4) - c.downstream).toFixed(2)} m`]);
   } else if (item.category === 'sensor') {
     rows.push(['模拟读数', item.id === 'sensor-level-up' ? `${c.upstream.toFixed(2)} m` : `${c.flow} m³/s`]);
   }

@@ -42,7 +42,7 @@ flowchart TD
 1. **单一数据源与声明式水流拓扑**：图层与实体可见性统一由 `LayerRegistry` 维护；`SceneInteractions` 射线拾取时按对象父链 `visible` 过滤，避免隐藏图层仍被点中。功能启停由 `TwinEngine.entityStates` 统一维护；每帧由纯函数 `resolvePipelineFlow()` 依据 `pipelines[].flowGate` 求解每条管段的实际过流状态，再传入 `structures.update` / `pipelines.update`，驱动机组转子、闸孔、大坝弧形闸门、蝶阀/拍门、阀门手轮与管段水流（均带平滑动画）。
 2. **紧贴高亮**：`SceneInteractions.highlight()` 克隆被拾取构件的材质并叠加青色自发光与 `EdgesGeometry` 轮廓线，随构件一起变换，不使用外部包围盒；克隆材质缓存复用并在取消选中时恢复原材质。
 3. **构建器契约**：`terrain` / `vegetation` 返回 `Object3D`（可在 Group 上挂载 `update` 钩子）；`water` / `dam` / `structures` / `pipelines` / `rain` 返回 `{ group, pickables?, update?, dispose? }`。`TwinEngine` 只依赖这个契约，外部项目可通过 `builders` prop 注入自定义实现。
-4. **JS/GLSL 同源**：`domain/site.data.js` 中的 `SITE_TOPOLOGY`（含 `dam` 拓扑）同时驱动 `geometry/spatial.js` 的 JS 高程函数与 GLSL 三级水面裁切函数；库区、渠首、下游水面与湿岸带共用同一组水位字段，避免岸线错位穿模。地形着色器根据当前水位计算湿岸带与高水位消落痕迹，水位涨落肉眼可辨。
+4. **JS/GLSL 同源与枢纽自洽**：`domain/site.data.js` 的 `SITE_TOPOLOGY`（含 `dam` 与 `headriver` 拓扑）同时驱动 `geometry/spatial.js` 的 JS 高程函数与 GLSL 三级水面裁切函数；直线重力坝、连续主河槽、左岸防洪堤与高地泵站、坝后厂房、船闸共用同一坐标系。库区、渠首、下游水面与湿岸带共用同一组水位字段，厂区地坪 13.50 m 高于渠首设计洪水位 9.20 m，避免洪水淹没建筑；地形着色器根据当前水位计算湿岸带与高水位消落痕迹。
 5. **按需加载**：`GlbAssetLoader` 动态 `import()` Three.js 的 `GLTFLoader`，仅在设施配置了 `modelUrl` 时产生网络请求与额外分包。
 6. **完整销毁**：`onUnmounted` 中释放 `ResizeObserver`、事件监听、控制器循环、几何与材质、`WebGLRenderer`，适合在路由切换或条件渲染中反复挂载。
 7. **按实体精准定位**：`TwinEngine.focusEntity(id, kind)` 遍历实体网格计算世界包围盒，结合相机垂直/水平视场角与 `OrbitControls.minDistance` 求取合适机位，沿当前方位以 30° 俯角弧线飞向目标；相机补间按真实时间推进，避免低帧率下飞行超时。

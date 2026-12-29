@@ -38,7 +38,7 @@ function buildChannels(group, MAT, animated) {
   const len = 84;
   const w = 9.2;
   const floorY = 2.4;
-  const wallH = 4.3;
+  const wallH = APRON_Y - floorY + 0.5;
 
   centers.forEach((cx, idx) => {
     const ch = new THREE.Group();
@@ -54,7 +54,7 @@ function buildChannels(group, MAT, animated) {
     water.position.set(cx, 5.05, 0);
     water.renderOrder = 4;
     ch.add(water);
-    animated.channelWaters.push({ mat: waterMat, index: idx });
+    animated.channelWaters.push({ mesh: water, mat: waterMat, index: idx });
 
     const railY = floorY + wallH + 0.5;
     for (let z = -36; z <= 38; z += 6) {
@@ -73,11 +73,11 @@ function buildChannels(group, MAT, animated) {
     const gate = createBox(w + 0.8, 3.4, 0.65, gateMat, cx, 4.9, -40);
     gate.userData.baseY = 4.9;
     gateGroup.add(gate);
-    gateGroup.add(createBox(0.7, 7.2, 0.7, MAT.steel, cx - w / 2 - 0.8, 7.6, -40));
-    gateGroup.add(createBox(0.7, 7.2, 0.7, MAT.steel, cx + w / 2 + 0.8, 7.6, -40));
-    gateGroup.add(createBox(w + 2.6, 0.7, 0.9, MAT.steelLight, cx, 11.2, -40));
-    gateGroup.add(createBox(1.4, 0.9, 1.0, MAT.darkRoof, cx, 11.9, -40));
-    const stem = createCylinder(0.09, 0.09, 5.0, MAT.steelLight, cx, 8.2, -40, 8);
+    gateGroup.add(createBox(0.7, APRON_Y - 4.0, 0.7, MAT.steel, cx - w / 2 - 0.8, 4.0 + (APRON_Y - 4.0) / 2, -40));
+    gateGroup.add(createBox(0.7, APRON_Y - 4.0, 0.7, MAT.steel, cx + w / 2 + 0.8, 4.0 + (APRON_Y - 4.0) / 2, -40));
+    gateGroup.add(createBox(w + 2.6, 0.7, 0.9, MAT.steelLight, cx, APRON_Y + 0.35, -40));
+    gateGroup.add(createBox(1.4, 0.9, 1.0, MAT.darkRoof, cx, APRON_Y + 1.1, -40));
+    const stem = createCylinder(0.09, 0.09, APRON_Y - 8.0, MAT.steelLight, cx, (APRON_Y + 8.0) / 2, -40, 8);
     gateGroup.add(stem);
     animated.intakeGates.push({ gate, gateMat, stem, index: idx, open: 1 });
     tagPickable(gateGroup, `intake-gate-${idx + 1}`);
@@ -99,13 +99,13 @@ function buildChannels(group, MAT, animated) {
   // 跨渠人行桥（装饰）
   [-12, 24, 36].forEach((z) => {
     const bridge = new THREE.Group();
-    bridge.add(createBox(34, 0.45, 2.6, MAT.concrete, -40, 7.35, z));
+    bridge.add(createBox(34, 0.45, 2.6, MAT.concrete, -40, APRON_Y + 1.1, z));
     for (let x = -56; x <= -24; x += 4) {
-      bridge.add(createBox(0.09, 1.05, 0.09, MAT.steelLight, x, 8.05, z - 1.15));
-      bridge.add(createBox(0.09, 1.05, 0.09, MAT.steelLight, x, 8.05, z + 1.15));
+      bridge.add(createBox(0.09, 1.05, 0.09, MAT.steelLight, x, APRON_Y + 1.8, z - 1.15));
+      bridge.add(createBox(0.09, 1.05, 0.09, MAT.steelLight, x, APRON_Y + 1.8, z + 1.15));
     }
-    bridge.add(createBox(34, 0.08, 0.08, MAT.steelLight, -40, 8.55, z - 1.15));
-    bridge.add(createBox(34, 0.08, 0.08, MAT.steelLight, -40, 8.55, z + 1.15));
+    bridge.add(createBox(34, 0.08, 0.08, MAT.steelLight, -40, APRON_Y + 2.3, z - 1.15));
+    bridge.add(createBox(34, 0.08, 0.08, MAT.steelLight, -40, APRON_Y + 2.3, z + 1.15));
     group.add(bridge);
   });
   return pickables;
@@ -115,8 +115,8 @@ function buildChannels(group, MAT, animated) {
 function buildForebay(group, MAT, animated) {
   const fb = new THREE.Group();
   fb.add(createBox(24, 0.8, 12, MAT.concreteDark, -38, 2.0, 26));
-  fb.add(createBox(0.9, 4.4, 12, MAT.concrete, -50.4, 4.4, 26));
-  fb.add(createBox(0.9, 4.4, 12, MAT.concrete, -25.6, 4.4, 26));
+  fb.add(createBox(0.9, APRON_Y - 2.0, 12, MAT.concrete, -50.4, 2.0 + (APRON_Y - 2.0) / 2, 26));
+  fb.add(createBox(0.9, APRON_Y - 2.0, 12, MAT.concrete, -25.6, 2.0 + (APRON_Y - 2.0) / 2, 26));
   [-44, -38, -32].forEach((x) => fb.add(createBox(0.6, 2.4, 4.0, MAT.concrete, x, 3.4, 24)));
   const waterMat = createChannelWaterMaterial('#1b8a9b', '#63d5dc');
   const water = new THREE.Mesh(new THREE.PlaneGeometry(23, 11), waterMat);
@@ -124,7 +124,7 @@ function buildForebay(group, MAT, animated) {
   water.position.set(-38, 5.05, 26);
   water.renderOrder = 4;
   fb.add(water);
-  animated.channelWaters.push({ mat: waterMat, index: -1 });
+  animated.channelWaters.push({ mesh: water, mat: waterMat, index: -1 });
   tagPickable(fb, 'forebay');
   group.add(fb);
   return fb;
@@ -248,7 +248,7 @@ function buildSluiceGate(group, MAT, animated, initialGateOpen) {
   const startX = -6;
   const bayW = 8.2;
   const bays = 10;
-  const crestY = 8.5;
+  const crestY = 10.2;
   const centerX = startX + (bayW * bays) / 2;
 
   // 闸前水面（补足全局水面裁切在闸室上游的空白，随上游水位升降）
@@ -259,14 +259,14 @@ function buildSluiceGate(group, MAT, animated, initialGateOpen) {
   foreWater.renderOrder = 4;
   group.add(foreWater);
   animated.foreWater = foreWater;
-  animated.channelWaters.push({ mat: foreWaterMat, index: -2 });
+  animated.channelWaters.push({ mesh: foreWater, mat: foreWaterMat, index: -2 });
 
   // 闸室土建（闸底板、闸墩、水尺，不含闸门与交通桥）
   const civil = new THREE.Group();
   civil.add(createBox(bayW * bays + 4, 1.6, 18, MAT.concreteDark, centerX, -1.6, 4));
   for (let i = 0; i <= bays; i++) {
     const x = startX + i * bayW;
-    civil.add(createBox(1.5, 11.6, 13.5, MAT.concrete, x, 3.1, 0));
+    civil.add(createBox(1.5, 13.6, 13.5, MAT.concrete, x, 4.1, 0));
     civil.add(createBox(1.9, 0.5, 14, MAT.trim, x, crestY + 0.35, 0));
     if (i % 2 === 0) {
       civil.add(createBox(0.36, 6.0, 0.08, MAT.wall, x + 0.78, 3.5, 6.8));
@@ -492,6 +492,10 @@ export function createStructures(initialGateOpen = 0.48) {
         u.uSpeed.value += (targetSpeed - u.uSpeed.value) * approach(1.8);
         const targetAlarm = condition.alarm ? 1 : 0;
         u.uAlarm.value += (targetAlarm - u.uAlarm.value) * approach(2.5);
+        // 进水渠与前池水面随渠首工况水位同步涨落
+        if (c.mesh && c.index >= -1) {
+          c.mesh.position.y += (upLevel - c.mesh.position.y) * approach(2.0);
+        }
       });
 
       animated.alarmMeshes.forEach((mat) => {

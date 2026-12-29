@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { SCENE_CONFIG } from '../../config/scene.config.js';
 import { SITE_TOPOLOGY } from '../../domain/site.data.js';
 import {
-  terrainHeight, upstreamShoreX, downstreamLeftX, downstreamRightX, DAM_CONFIG
+  terrainHeight, reservoirRightX, headLeftX, headRightX,
+  downstreamLeftX, downstreamRightX, DAM_CONFIG, APRON_Y
 } from '../geometry/spatial.js';
 import { TERRAIN_VERT, TERRAIN_FRAG } from '../geometry/shaders.js';
 import { mulberry32 } from '../geometry/primitives.js';
@@ -25,6 +26,8 @@ export function createTerrain() {
   };
   group.add(
     createTerrainMesh(uniforms),
+    createRevetment(reservoirRightX, DAM_CONFIG.z - 130, DAM_CONFIG.z - 4, -1),
+    createRevetment(headRightX, DAM_CONFIG.z + 6, -4, 1),
     createRevetment(downstreamRightX, 3, 165, 1),
     createRevetment(downstreamLeftX, 6, 120, -1),
     createRoad(),
@@ -34,7 +37,7 @@ export function createTerrain() {
   // 通过 Group 挂载更新钩子：与现有图层/拾取/销毁逻辑完全兼容
   group.update = (condition) => {
     uniforms.uRain.value = condition.rain ?? 0;
-    uniforms.uResLevel.value = condition.reservoir ?? (condition.upstream ?? 5.6) + DAM_CONFIG.reservoirOffset;
+    uniforms.uResLevel.value = condition.reservoir ?? ((condition.upstream ?? 5.6) + 3.4);
     uniforms.uUpLevel.value = condition.upstream ?? 5.6;
     uniforms.uDownLevel.value = condition.downstream ?? 1.98;
   };
@@ -54,9 +57,7 @@ function createTerrainMesh(uniforms) {
     const { platform } = SITE_TOPOLOGY;
     const inPlatX = x > platform.outerX[0] && x < platform.outerX[1];
     const inPlatZ = z > platform.outerZ[0] && z < platform.outerZ[1];
-    const inUpWater = z < -2 && z > DAM_CONFIG.z && x < upstreamShoreX(z);
-    const inDownWater = z > 2 && x > downstreamLeftX(z) && x < downstreamRightX(z);
-    surface[i] = inPlatX && inPlatZ && !inUpWater && !inDownWater ? 1.0 : 0.0;
+    surface[i] = inPlatX && inPlatZ ? 1.0 : 0.0;
   }
   geo.setAttribute('aSurface', new THREE.BufferAttribute(surface, 1));
   geo.computeVertexNormals();
@@ -103,21 +104,33 @@ function createRevetment(shoreFn, zStart, zEnd, side) {
   return mesh;
 }
 
-/** 站区平台挡土墙：突出场地与河槽的高差 */
+/** 站区临河防洪墙：沿平台东缘隔开主河道，地坪高于渠首洪水位 */
 function createPlatformWall() {
   const group = new THREE.Group();
   const { platform } = SITE_TOPOLOGY;
-  const y = platform.innerZ[1] + 6;
   const wallMat = new THREE.MeshStandardMaterial({
     map: createConcreteTexture(10), color: 0xb9beb7, roughness: 0.94
   });
+  const h = APRON_Y - 5.8;
   const wall = new THREE.Mesh(
-    new THREE.BoxGeometry(platform.outerX[1] - platform.outerX[0], 3.6, 0.9),
+    new THREE.BoxGeometry(0.9, h, platform.outerZ[1] - platform.outerZ[0]),
     wallMat
   );
-  wall.position.set((platform.outerX[0] + platform.outerX[1]) / 2, y - 1.8, platform.outerZ[1] + 1.5);
+  wall.position.set(
+    platform.outerX[1] - 0.45,
+    5.8 + h / 2,
+    (platform.outerZ[0] + platform.outerZ[1]) / 2
+  );
+  wall.castShadow = true;
   wall.receiveShadow = true;
   group.add(wall);
+  // 防洪墙顶防浪檐与栏杆立柱
+  const cap = new THREE.Mesh(
+    new THREE.BoxGeometry(1.3, 0.35, platform.outerZ[1] - platform.outerZ[0]),
+    new THREE.MeshStandardMaterial({ color: 0xd2d9d4, roughness: 0.8 })
+  );
+  cap.position.set(wall.position.x, APRON_Y + 0.15, wall.position.z);
+  group.add(cap);
   return group;
 }
 
@@ -216,11 +229,11 @@ function createRockField() {
     const nearRiver =
       z > 2 && Math.abs(Math.min(x - downstreamLeftX(z), downstreamRightX(z) - x)) < 18;
     const nearReservoir = z < DAM_CONFIG.z + 25 && z > DAM_CONFIG.z - 80 && h > 3;
-    const nearDamAbutment = Math.abs(z - DAM_CONFIG.z) < 38 && (x < -120 || x > 4);
+    const nearDamAbutment = Math.abs(z - DAM_CONFIG.z) < 38 && (x < -100 || x > 80);
     const steep = h > 10 && Math.sin(x * 0.11 + z * 0.07) > 0.25;
     if (!nearRiver && !nearReservoir && !nearDamAbutment && !steep) continue;
-    if (x > -96 && x < 24 && z > -60 && z < 58) continue;
-    if (z < -2 && z > DAM_CONFIG.z && x < upstreamShoreX(z) + 4) continue;
+    if (x > -98 && x < -18 && z > -62 && z < 60) continue;
+    if (z < 2 && z > DAM_CONFIG.z && x > headLeftX(z) - 4 && x < headRightX(z) + 4) continue;
     spots.push({ x, y: h, z, s: 0.5 + rand() * 1.9, rot: rand() * 6.28, tint: 0.72 + rand() * 0.36 });
   }
   const geo = new THREE.DodecahedronGeometry(1, 0);
@@ -261,8 +274,8 @@ export function createVegetation() {
     if (h < 2.9) continue;
     if (x > platform.outerX[0] - 6 && x < platform.outerX[1] + 4 &&
         z > platform.outerZ[0] - 8 && z < platform.outerZ[1] + 8) continue;
-    if (z < -2 && z > DAM_CONFIG.z && x < upstreamShoreX(z) + 5) continue;
-    if (z < DAM_CONFIG.z + 10 && z > DAM_CONFIG.z - 10 && x > DAM_CONFIG.xRange[0] - 8 && x < DAM_CONFIG.xRange[1] + 8) continue;
+    if (z < 2 && z > DAM_CONFIG.z && x > headLeftX(z) - 5 && x < headRightX(z) + 5) continue;
+    if (z < DAM_CONFIG.z + 10 && z > DAM_CONFIG.z - 10 && x > DAM_CONFIG.xRange[0] - 8 && x < DAM_CONFIG.xRange[1] + 34) continue;
     if (z > 2 && x > downstreamLeftX(z) - 5 && x < downstreamRightX(z) + 5) continue;
     if (x < -85 && x > -108 && z > -35 && z < 150) continue;
     if (spots.some((s) => Math.hypot(s.x - x, s.z - z) < 5.2)) continue;
@@ -344,8 +357,8 @@ export function createVegetation() {
     const z = (rand() - 0.5) * 360;
     const h = terrainHeight(x, z);
     if (h < 3.0 || h > 28) continue;
-    if (x > -94 && x < 22 && z > -58 && z < 56) continue;
-    if (z < 2 && x < upstreamShoreX(z) + 4) continue;
+    if (x > -94 && x < -20 && z > -58 && z < 56) continue;
+    if (z < 2 && z > DAM_CONFIG.z && x > headLeftX(z) - 4 && x < headRightX(z) + 4) continue;
     if (z > 2 && x > downstreamLeftX(z) - 3 && x < downstreamRightX(z) + 3) continue;
     bushSpots.push({ x, y: h, z, s: 0.35 + rand() * 0.65, rot: rand() * 6.28, tint: rand() });
   }

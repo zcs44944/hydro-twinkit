@@ -27,11 +27,11 @@
 
 The 23.7 m concrete arch-gravity dam, regulating reservoir, headrace, two intake channels, main pump house, 10-bay sluice gate, deeply incised downstream channel, and supply/drain/overflow networks are shown together. Three water levels create visible elevation drops; levels, gate openings, pump status and rainfall respond to the selected scenario — all simulated client-side.
 
-**2. Main Dam · Five-Bay Spillway & Water Level Fluctuation**
+**2. Main Dam · Three Gorges-Style Layered Spillway & Powerhouse**
 
 ![Main dam](docs/assets/preview-dam.png)
 
-The dam impounds an upstream reservoir and carries a painted staff gauge that tracks the reservoir level. In the heavy-rain scenario the reservoir rises from 9.00 m to 12.60 m, five radial gates ease open one by one, stepped spillway jets cascade down the face into the toe basin, and two bottom outlets discharge in sync.
+The 23.7 m straight gravity dam has a lowered overflow crest connecting the crest road bridge. Interactive components cover 5 radial surface gates, 6 deep outlets, 3 bottom outlets, both dam-toe powerhouses and 6 turbine-generator sets, 6 intake structures, twin five-stage ship locks with miter gates, a vertical ship lift, crest cranes and a staff gauge. In the heavy-rain scenario the reservoir rises from 9.00 m to 12.60 m and all three outlet tiers discharge together.
 
 **3. Entity Details · Tight Highlight & Live Metrics**
 
@@ -61,7 +61,7 @@ Under heavy-rain alert conditions, all ten gate bays ease open with synchronized
 
 ![Catalog](docs/assets/preview-catalog.png)
 
-Browse all 48 hydraulic entities and 15 interconnected pipe segments (including dam spillway and bottom outlets) in one list, inspect details, toggle each item independently, or reset all device states.
+Browse all 79 hydraulic entities and 15 interconnected pipe segments (including all dam spillway tiers, turbines, intakes, ship-lock gates and cranes) in one list, inspect details, toggle each item independently, or reset all device states.
 
 </details>
 
@@ -71,7 +71,7 @@ Browse all 48 hydraulic entities and 15 interconnected pipe segments (including 
 
 HydroTwinKit is a **Vue 3 + Three.js pure front-end 3D visualization kit** for water conservancy, drainage and pipe network engineering. It serves both as a complete GitHub Pages demo platform and as a reusable `<HydroTwinViewer>` component that can be embedded in any Vue 3 application.
 
-The demo scene models a typical hydraulic hub with three water-level drops: an upstream 23.7 m arch-gravity dam and regulating reservoir (5 gated overflow bays, 2 bottom outlets, staff gauge), headrace, main pump house with 3 vertical axial-flow units and individual discharge outlets (butterfly valves and flap gates), two intake channels with independent head gates, a 10-bay sluice gate (each bay individually operable), stilling basins, a deeply incised downstream channel with floodplain terraces, transparent supply/drain/overflow pipe networks, valves, manholes, a management station, transformers, and level/flow sensors — 48 independently clickable entities, most of them switchable.
+The scene follows a realistic Three Gorges-style hydraulic hub with three water-level drops: an upstream 23.7 m straight concrete gravity dam and regulating reservoir (5 surface bays, 6 deep outlets, 3 bottom outlets, left/right dam-toe powerhouses with 6 turbine-generator units, 6 intake structures, twin five-stage ship locks, a vertical ship lift, crest gantry cranes and a staff gauge — 39 interactive dam entities); a continuous headrace channel; an elevated left-bank pumping station (apron 13.50 m, above the 9.20 m design flood level, protected by a floodwall and fed from the headrace via two embanked intake channels) with 3 axial-flow units and individual discharge outlets; a 10-bay regulating sluice; a deeply incised downstream channel with floodplain terraces; transparent supply/drain/overflow networks, valves, manholes, a management station, transformers and sensors — 79 independently clickable entities, most of them switchable.
 
 > **Disclaimer**: This is a static front-end demonstration only. There is no backend, database or live telemetry. All water levels, flows, rainfall, operating conditions and device states are simulated on the client for learning and reference, and must **not** be used for real operation or safety verification.
 
@@ -81,7 +81,8 @@ The demo scene models a typical hydraulic hub with three water-level drops: an u
 | --- | --- |
 | **Reusable Vue component** | `src/twin/` exports `<HydroTwinViewer>`, `HydroTwinPlugin` and `TwinEngine` with a standard props / events / defineExpose contract and container-aware sizing |
 | **Data-driven scenario** | Inject `facilities`, `pipelines`, `conditions`, `labels`, `layers` and `views` via `scenario`; schema validation at startup |
-| **Fine-grained entities** | Dam body, 5 overflow bays and 2 bottom outlets, individual pump units, discharge outlets, 10 sluice bays, 15 fully connected pipe segments, valves and sensors — each selectable, most switchable |
+| **Fine-grained entities** | 39 interactive dam entities (dam body, 5 surface bays, 6 deep outlets, 3 bottom outlets, two dam-toe powerhouses with 6 turbine units, 6 intakes, twin ship locks with 4 miter-gate sets, ship lift, 2 crest cranes, staff gauge), individual pump units, discharge outlets, 10 sluice bays, 15 connected pipe segments, valves and sensors |
+| **Realistic hub layout** | Straight gravity dam spans a continuous headrace; left-bank station apron at 13.50 m sits above the 9.20 m design flood level behind a floodwall, drawing water through embanked intakes; dam-toe powerhouses discharge into the headrace; the sluice spans the same main channel |
 | **Declarative flow topology** | Pipes declare `flowGate` dependencies on devices and upstream segments; closing an outlet, pump or valve automatically stops connected and downstream flow |
 | **Realistic water & elevation drops** | Reservoir / headrace / downstream surfaces form 3–10 m drops; GLSL turbulent pipe cores with fine bubbles; fBm wind waves, shore foam and dam/sluice spillway jets; frame-rate-independent level easing with wet-shore and high-water marks |
 | **Equipment animation** | Eased radial and vertical gate lifting with hoist stems, butterfly valve rotation and flap gates, bottom-outlet gate travel, handwheel motion, and inertial pump rotor spin-up/down |

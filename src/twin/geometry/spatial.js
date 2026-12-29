@@ -2,10 +2,10 @@ import { SITE_TOPOLOGY } from '../../domain/site.data.js';
 
 /**
  * 空间分区与地形高程函数（纯数学，无渲染依赖）。
- * JS 高程函数与 GLSL 水面裁切函数由同一份 SITE_TOPOLOGY 生成，确保水陆边界严丝合缝。
+ * JS 高程函数与 GLSL 三级水面裁切函数由同一份 SITE_TOPOLOGY 生成，确保水陆边界严丝合缝。
  */
 
-const { levels, shorelines, dam } = SITE_TOPOLOGY;
+const { levels, shorelines, headriver, dam } = SITE_TOPOLOGY;
 
 export const UP_LEVEL = levels.upstream;
 export const DOWN_LEVEL = levels.downstream;
@@ -23,10 +23,20 @@ export const lerp = (a, b, t) => a + (b - a) * t;
 const glslFloat = (v) => (Number.isInteger(v) ? `${v}.0` : `${v}`);
 const shoreGLSL = (s) => `${glslFloat(s.base)} + ${glslFloat(s.slope)} * z + sin(z * ${glslFloat(s.freq)}) * ${glslFloat(s.amp)}`;
 
-/** 上游右岸线：z 越靠北（负），岸线越向西 */
-export function upstreamShoreX(z) {
-  const s = shorelines.upstreamRight;
+/** 库区右岸线 */
+export function reservoirRightX(z) {
+  const s = shorelines.reservoirRight;
   return s.base + s.slope * z + Math.sin(z * s.freq) * s.amp;
+}
+
+/** 坝下游主河道左岸线 */
+export function headLeftX(z) {
+  return headriver.leftBase + headriver.leftSlope * (z + 60);
+}
+
+/** 坝下游主河道右岸线 */
+export function headRightX(z) {
+  return headriver.rightBase + headriver.rightSlope * (z + 60);
 }
 
 /** 下游河槽左岸线 */
@@ -41,11 +51,9 @@ export function downstreamRightX(z) {
   return s.base + s.slope * z + Math.sin(z * s.freq) * s.amp;
 }
 
-/** 大坝上游坝轴弧线 z（拱坝向上游微拱，用于坝体建模） */
-export function damAxisZ(x) {
-  const [x0, x1] = dam.xRange;
-  const u = (x - x0) / (x1 - x0);
-  return dam.z - Math.sin(Math.max(0, Math.min(1, u)) * Math.PI) * dam.arch;
+/** 大坝坝轴 z（三峡式直线重力坝） */
+export function damAxisZ() {
+  return dam.z;
 }
 
 /** 地形高程（确定性函数，单位：米） */
@@ -58,58 +66,72 @@ export function terrainHeight(x, z) {
 
   let h = 6.4 + n;
   // 背景山脊：东北、西侧与南侧抬升，形成 30~40 m 真实高差
-  h += smoothstep(28, 160, x) * smoothstep(-10, -140, z) * 24.0;
-  h += smoothstep(-100, -230, x) * 17.0;
-  h += smoothstep(105, 220, z) * 6.0;
+  h += smoothstep(40, 170, x) * smoothstep(-10, -150, z) * 24.0;
+  h += smoothstep(-110, -240, x) * 17.0;
+  h += smoothstep(115, 230, z) * 6.0;
 
-  // 大坝左右坝肩隆起，使坝端嵌入山体
-  const damShoulder = Math.exp(-(((z - dam.z) / 40) ** 2));
-  h += damShoulder * smoothstep(-118, -168, x) * 14.0;
-  h += damShoulder * smoothstep(-4, 34, x) * 13.0;
+  // 大坝左右坝肩隆起，使重力坝两端嵌入山体
+  const damShoulder = Math.exp(-(((z - dam.z) / 42) ** 2));
+  h += damShoulder * smoothstep(-88, -140, x) * 14.0;
+  h += damShoulder * smoothstep(78, 128, x) * 15.0;
 
-  const { platform, channels, forebay } = SITE_TOPOLOGY;
-  const platX = smoothstep(platform.outerX[0], platform.innerX[0], x) *
-                (1 - smoothstep(platform.innerX[1], platform.outerX[1], x));
-  const platZ = smoothstep(platform.outerZ[0], platform.innerZ[0], z) *
-                (1 - smoothstep(platform.innerZ[1], platform.outerZ[1], z));
+  // 左岸站区平台：地坪 13.50 m，高于渠首最高洪水位 9.20 m
+  const { platform, channels, forebay, intakeMouth } = SITE_TOPOLOGY;
+  const platX = smoothstep(platform.outerX[0] - 14, platform.innerX[0], x) *
+                (1 - smoothstep(platform.innerX[1], platform.outerX[1] + 3.5, x));
+  const platZ = smoothstep(platform.outerZ[0] - 12, platform.innerZ[0], z) *
+                (1 - smoothstep(platform.innerZ[1], platform.outerZ[1] + 12, z));
   h = lerp(h, APRON_Y, platX * platZ);
 
-  // 上游库区（坝上游）：河床深切至库底，两岸形成陡峭峡谷
-  if (z < dam.z + 6 && x < upstreamShoreX(z) + 8) {
+  // 库区（大坝上游）：河床深切至库底，两岸为峡谷山坡
+  if (z < dam.z + 4 && x < reservoirRightX(z) + 10) {
     const depth =
-      smoothstep(dam.z + 6, dam.z - 18, z) *
-      smoothstep(upstreamShoreX(z) + 8, upstreamShoreX(z) - 14, x) *
-      smoothstep(-520, -460, x);
+      smoothstep(dam.z + 4, dam.z - 18, z) *
+      smoothstep(reservoirRightX(z) + 10, reservoirRightX(z) - 14, x) *
+      smoothstep(-460, -420, x);
     h = lerp(h, dam.reservoirBed, depth);
   }
 
-  // 渠首引水段（坝下游至泄水闸前）：较库区低 3.4 m 的引水河槽
-  if (z < -2 && x < upstreamShoreX(z)) {
-    const depth =
-      smoothstep(0, 11, -2 - z) *
-      smoothstep(0, 14, upstreamShoreX(z) - x) *
-      smoothstep(-520, -460, x) *
-      smoothstep(dam.z - 6, dam.z + 10, z);
-    h = lerp(h, -3.2, depth);
+  // 坝下游连续主河槽：穿过渠首直抵十孔节制闸，保证泄流与取水同河连贯
+  if (z > dam.z - 4 && z < 4) {
+    const dl = x - headLeftX(z);
+    const dr = headRightX(z) - x;
+    const d = Math.min(dl, dr);
+    const along = smoothstep(dam.z - 4, dam.z + 12, z) * smoothstep(4, -6, z);
+    if (d > 0) {
+      h = lerp(h, headriver.bed, along * smoothstep(0, 11, d));
+    }
+    // 主河道两岸堤坡过渡到场地高程
+    const bank = along * smoothstep(-2, -12, d) * smoothstep(-24, -16, d);
+    h = lerp(h, Math.min(h, 8.2), bank * 0.65);
   }
 
-  // 下游深切河槽（比渠首再低约 3.6 m，两级跌水形成显著高差）
+  // 下游深切河槽（比渠首再低约 3.6 m，形成两级跌水）与漫滩阶地
   if (z > 2) {
     const dl = x - downstreamLeftX(z);
     const dr = downstreamRightX(z) - x;
     const d = Math.min(dl, dr);
     const along = smoothstep(2, 12, z);
     if (d > 0) {
-      const depth = along * smoothstep(0, 12, d);
-      h = lerp(h, -6.4, depth);
+      h = lerp(h, -6.4, along * smoothstep(0, 12, d));
     }
-    // 河岸外侧两级阶地：洪水漫滩与巡河通道，水位涨落肉眼可见
     const terrace = along * smoothstep(-8, -14, d) * smoothstep(-30, -23, d);
     h = lerp(h, Math.min(h, 2.25), terrace * 0.92);
     const upperBench = along * smoothstep(-30, -36, d) * smoothstep(-54, -46, d);
     h = lerp(h, Math.min(h, 5.6), upperBench * 0.72);
   }
 
+  // 渠首引水喇叭口：连通主河道左岸与两条进水渠
+  if (x > intakeMouth.xRange[0] - 3 && x < intakeMouth.xRange[1] + 3 &&
+      z > intakeMouth.zRange[0] - 3 && z < intakeMouth.zRange[1] + 3) {
+    const m = smoothstep(intakeMouth.xRange[0] - 3, intakeMouth.xRange[0] + 3, x) *
+              (1 - smoothstep(intakeMouth.xRange[1] - 3, intakeMouth.xRange[1] + 3, x)) *
+              smoothstep(intakeMouth.zRange[0] - 3, intakeMouth.zRange[0] + 3, z) *
+              (1 - smoothstep(intakeMouth.zRange[1] - 3, intakeMouth.zRange[1] + 3, z));
+    h = lerp(h, channels.bottom, m);
+  }
+
+  // 进水渠与前池开挖
   const cx = x < -40 ? channels.centers[0] : x < -22 ? channels.centers[1] : 999;
   if (z > channels.zRange[0] && z < channels.zRange[1] && Math.abs(x - cx) < channels.halfWidth) {
     const m = smoothstep(channels.halfWidth, channels.halfWidth - 1.6, Math.abs(x - cx)) *
@@ -127,7 +149,7 @@ export function terrainHeight(x, z) {
   }
 
   // 闸室与消力池河槽开挖至底板以下，避免地形穿入闸孔、遮挡泄流水舌
-  const gateX = smoothstep(-16, -6, x) * (1 - smoothstep(78, 90, x));
+  const gateX = smoothstep(-12, -4, x) * (1 - smoothstep(80, 92, x));
   const gateZ = smoothstep(-12, -6, z) * (1 - smoothstep(20, 30, z));
   h = lerp(h, -6.4, gateX * gateZ);
 
@@ -136,20 +158,25 @@ export function terrainHeight(x, z) {
 
 /** 与 terrainHeight 一致的水面裁切 GLSL 片段（由 SITE_TOPOLOGY 生成） */
 export const ZONE_GLSL = /* glsl */ `
-  float upstreamShoreX(float z) { return ${shoreGLSL(shorelines.upstreamRight)}; }
+  float reservoirRightX(float z) { return ${shoreGLSL(shorelines.reservoirRight)}; }
+  float headLeftX(float z) { return ${glslFloat(headriver.leftBase)} + ${glslFloat(headriver.leftSlope)} * (z + 60.0); }
+  float headRightX(float z) { return ${glslFloat(headriver.rightBase)} + ${glslFloat(headriver.rightSlope)} * (z + 60.0); }
   float downstreamLeftX(float z) { return ${shoreGLSL(shorelines.downstreamLeft)}; }
   float downstreamRightX(float z) { return ${shoreGLSL(shorelines.downstreamRight)}; }
 
   // 返回 >0 表示在水域内，值越大离岸越远
-  // zone 0 = 渠首引水段，zone 1 = 下游河道，zone 2 = 坝上游库区
+  // zone 0 = 坝下游渠首主河道 + 引水喇叭口，zone 1 = 下游河道，zone 2 = 坝上游库区
   float zoneMask(int zone, vec2 p) {
     float x = p.x, z = p.y;
     if (zone == 0) {
       float a = smoothstep(-2.0, -13.0, z);
-      float b = smoothstep(0.0, 14.0, upstreamShoreX(z) - x);
-      float c = smoothstep(-520.0, -460.0, x);
-      float d = smoothstep(${glslFloat(dam.z - 3)}, ${glslFloat(dam.z + 3)}, z);
-      return min(min(a, min(b, c)), d);
+      float d = smoothstep(${glslFloat(dam.z - 2)}, ${glslFloat(dam.z + 2)}, z);
+      float l = smoothstep(headLeftX(z) - 2.0, headLeftX(z) + 12.0, x);
+      float r = smoothstep(headRightX(z) + 2.0, headRightX(z) - 12.0, x);
+      float river = min(min(a, d), min(l, r));
+      float mouth = smoothstep(-50.0, -46.0, z) * smoothstep(-34.0, -38.0, z)
+                  * smoothstep(-58.0, -54.0, x) * smoothstep(-17.0, -21.0, x);
+      return max(river, mouth * 0.95);
     }
     if (zone == 1) {
       float a = smoothstep(2.0, 12.0, z);
@@ -158,8 +185,8 @@ export const ZONE_GLSL = /* glsl */ `
       return min(a, min(b, c));
     }
     if (zone == 2) {
-      float a = smoothstep(${glslFloat(dam.z + 3)}, ${glslFloat(dam.z - 3)}, z);
-      float b = smoothstep(0.0, 14.0, upstreamShoreX(z) - x);
+      float a = smoothstep(${glslFloat(dam.z + 2)}, ${glslFloat(dam.z - 2)}, z);
+      float b = smoothstep(0.0, 14.0, reservoirRightX(z) - x);
       float c = smoothstep(-520.0, -460.0, x);
       return min(a, min(b, c));
     }

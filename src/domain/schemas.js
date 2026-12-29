@@ -3,7 +3,8 @@ import { PIPE_MEDIUM_STYLES, LAYER_DEFINITIONS } from '../config/visual.config.j
 const VALID_CATEGORIES = [
   'pump', 'pumpUnit', 'outlet', 'basin', 'channel', 'intakeGate', 'rack',
   'gate', 'sluiceBay', 'valve', 'well', 'building', 'equipment', 'sensor',
-  'dam', 'damBay', 'damOutlet'
+  'dam', 'damBay', 'damDeep', 'damOutlet',
+  'damPowerhouse', 'damTurbine', 'damIntake', 'damLock', 'damLockGate', 'damLift', 'damCrane', 'damGauge'
 ];
 const VALID_LAYERS = new Set(LAYER_DEFINITIONS.map((l) => l.id));
 

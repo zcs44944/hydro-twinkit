@@ -23,7 +23,7 @@ export const NAV_ITEMS = [
     demo: {
       view: 'overview', condition: 'normal', popover: null,
       title: '枢纽总览',
-      desc: '拦河重力拱坝、库区、泵站、十孔泄水闸与输水/排水/溢流管网构成完整高差场景。全部数据与动画均为前端模拟。'
+      desc: '三峡式直线重力坝、调节库区、左岸高地泵站、十孔节制闸与闭合管网构成三级高差场景；厂区地坪高于渠首洪水位。全部数据为前端模拟。'
     }
   },
   {
@@ -46,8 +46,8 @@ export const NAV_ITEMS = [
     id: 'resource', label: '水资源监测与调度', enabled: true,
     demo: {
       view: 'dam', condition: 'flood', popover: null,
-      title: '大坝蓄泄与水位涨落',
-      desc: '库区、渠首与下游三级水面形成明显高差；暴雨工况下库水位涨至 12.60 m，五孔弧形闸门逐孔泄流，坝趾水雾翻腾。'
+      title: '大坝分层泄洪与通航',
+      desc: '重力坝含 5 表孔 / 6 深孔 / 3 底孔、坝后式电站 6 台机组、右岸双线五级船闸与垂直升船机，共 39 个可交互构件；暴雨时库水位涨至 12.60 m，三层孔口协同泄流。'
     }
   },
   {

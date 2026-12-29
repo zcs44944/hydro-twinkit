@@ -26,7 +26,7 @@ export const EXTRA_LEGEND_ITEMS = [
 export const LAYER_DEFINITIONS = [
   { id: 'terrain', name: '地形与道路', defaultOn: true, desc: '高差地形、岩层护坡、场区道路与照明' },
   { id: 'water', name: '河湖水面', defaultOn: true, desc: '库区 / 渠首 / 下游三级水面与雨纹联动' },
-  { id: 'dam', name: '拦河大坝', defaultOn: true, desc: '重力拱坝、溢流表孔、底孔与坝趾消力池' },
+  { id: 'dam', name: '拦河大坝', defaultOn: true, desc: '重力坝、表孔/深孔/底孔、坝后电站与船闸升船机' },
   { id: 'structures', name: '水工建筑物', defaultOn: true, desc: '泵站、进水渠、泄水闸、阀门与检查井' },
   { id: 'pipes', name: '管网与节点', defaultOn: true, desc: '输水 / 排水 / 溢流管线与湍流水流' },
   { id: 'vegetation', name: '绿化植被', defaultOn: true, desc: '多层树冠林木、灌木草丛与坡面绿化' },
@@ -35,12 +35,12 @@ export const LAYER_DEFINITIONS = [
 
 /** 预设相机视角：position / target 均为世界坐标 [x, y, z]（米） */
 export const VIEW_PRESETS = {
-  overview: { name: '全局总览', shortcut: '全', icon: '◎', position: [148, 108, 178], target: [-32, 6, -26] },
-  dam: { name: '拦河大坝', shortcut: '坝', icon: '◭', position: [-142, 44, -46], target: [-62, 8, -112] },
-  pump: { name: '泵站特写', shortcut: '泵', icon: '⚙', position: [-6, 34, 64], target: [-38, 7, 14] },
-  pipes: { name: '管网细节', shortcut: '网', icon: '⛓', position: [10, 42, 94], target: [-48, 7, 42] },
-  sluice: { name: '闸室近景', shortcut: '闸', icon: '▤', position: [68, 32, 48], target: [34, 6, 0] },
-  station: { name: '管理站', shortcut: '站', icon: '⌂', position: [-26, 30, 112], target: [-76, 7, 76] }
+  overview: { name: '全局总览', shortcut: '全', icon: '◎', position: [156, 112, 188], target: [-6, 8, -34] },
+  dam: { name: '拦河大坝', shortcut: '坝', icon: '◭', position: [-98, 62, -26], target: [-2, 10, -108] },
+  pump: { name: '泵站特写', shortcut: '泵', icon: '⚙', position: [-4, 42, 66], target: [-40, 14, 14] },
+  pipes: { name: '管网细节', shortcut: '网', icon: '⛓', position: [8, 48, 96], target: [-50, 15, 42] },
+  sluice: { name: '闸室近景', shortcut: '闸', icon: '▤', position: [68, 38, 48], target: [34, 6, 0] },
+  station: { name: '管理站', shortcut: '站', icon: '⌂', position: [-24, 36, 114], target: [-76, 14, 76] }
 };
 
 export const DEFAULT_VIEW_ID = 'overview';
