@@ -30,12 +30,13 @@ export const SITE_TOPOLOGY = {
     bed: -3.2
   },
   /** 左岸站区平台：高于渠首洪水位，与河道之间以防洪堤隔开 */
-  platform: { outerX: [-96, -22], outerZ: [-60, 58], innerX: [-88, -26], innerZ: [-52, 50] },
-  /** 泵站两条引水渠（自左岸渠首引水口分水，堤顶与厂区地坪齐平） */
-  channels: { centers: [-50, -30], halfWidth: 6.2, zRange: [-44, 42], bottom: 2.1 },
+  platform: { outerX: [-96, -22], outerZ: [-60, 96], innerX: [-88, -26], innerZ: [-52, 90] },
+  /** 泵站两条引水渠（自左岸渠首引水口分水，止于前池，堤顶与厂区地坪齐平） */
+  channels: { centers: [-50, -30], halfWidth: 6.2, zRange: [-44, 0], bottom: 2.1 },
   /** 渠首引水喇叭口（连通主河道与进水渠） */
   intakeMouth: { xRange: [-56, -19], zRange: [-48, -36] },
-  forebay: { xRange: [-50, -26], zRange: [2, 22], bottom: 2.2 },
+  /** 前池位于进水渠末端、泵房上游侧，不与泵房及出水管道重叠 */
+  forebay: { xRange: [-54, -26], zRange: [0, 4.5], bottom: 2.2 },
 
   /** 直线混凝土重力坝（三峡式分层泄洪 + 坝后电站 + 通航建筑物） */
   dam: {

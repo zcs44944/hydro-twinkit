@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const URL = process.env.PREVIEW_URL || 'http://127.0.0.1:5173/';
-const OUT_DIR = path.resolve('docs/assets');
+const OUT_DIR = path.resolve('docs/assets/v2');
 const candidates = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'

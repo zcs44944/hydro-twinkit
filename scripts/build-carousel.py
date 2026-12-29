@@ -6,7 +6,7 @@
 from pathlib import Path
 from PIL import Image
 
-ASSETS = Path(__file__).resolve().parent.parent / 'docs' / 'assets'
+ASSETS = Path(__file__).resolve().parent.parent / 'docs' / 'assets' / 'v2'
 SIZE = (880, 550)
 HOLD_MS = 2200
 FADE_MS = 200

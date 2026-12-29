@@ -94,7 +94,7 @@ export const FACILITIES = [
   })),
   {
     id: 'forebay', name: '泵站进水前池', code: 'FB-01', category: 'basin', layer: 'structures',
-    position: [-38, APRON_Y, 26], size: [24, 4, 12], status: '通水', viewId: 'pump',
+    position: [-40, APRON_Y, 2.25], size: [28, 11.5, 4.5], status: '通水', viewId: 'pump',
     params: [['前池面积', '288 m²'], ['池底高程', '2.20 m'], ['设计流速', '0.85 m/s'], ['衬砌', 'C30 钢筋混凝土']],
     desc: '两条进水渠汇入前池后均匀分配至三台水泵，设导流墩防漩涡。'
   },
@@ -102,13 +102,13 @@ export const FACILITIES = [
   // ── 进水渠与渠首设施 ────────────────────────────────────────
   {
     id: 'intake-1', name: '1# 进水渠', code: 'IC-01', category: 'channel', layer: 'structures',
-    position: [-50, APRON_Y, 0], size: [10, 4, 84], status: '通水', viewId: 'pump',
+    position: [-50, APRON_Y, -22], size: [10, 11.5, 44], status: '通水', viewId: 'pump',
     params: [['渠道长度', '84 m'], ['净宽', '9.2 m'], ['设计流速', '1.35 m/s'], ['衬砌形式', 'C30 钢筋混凝土']],
     desc: '1# 引水渠连接上游库区与泵站前池，渠首设独立检修闸门与拦污栅。'
   },
   {
     id: 'intake-2', name: '2# 进水渠', code: 'IC-02', category: 'channel', layer: 'structures',
-    position: [-30, APRON_Y, 0], size: [10, 4, 84], status: '通水', viewId: 'pump',
+    position: [-30, APRON_Y, -22], size: [10, 11.5, 44], status: '通水', viewId: 'pump',
     params: [['渠道长度', '84 m'], ['净宽', '9.2 m'], ['设计流速', '1.35 m/s'], ['衬砌形式', 'C30 钢筋混凝土']],
     desc: '2# 引水渠与 1# 进水渠并联运行，提高取水可靠性。'
   },

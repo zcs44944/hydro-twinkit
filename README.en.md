@@ -14,52 +14,52 @@
 
 ## Feature Showcase
 
-![HydroTwinKit seven-scene carousel](docs/assets/preview-carousel.gif)
+![HydroTwinKit seven-scene carousel](docs/assets/v2/preview-carousel.gif)
 
-*The animated carousel cycles through 7 representative scenes ([lightweight WebP version](docs/assets/preview-carousel.webp)). Expand the section below for still screenshots and captions.*
+*The animated carousel cycles through 7 representative scenes ([lightweight WebP version](docs/assets/v2/preview-carousel.webp)). Expand the section below for still screenshots and captions.*
 
 <details>
 <summary>📷 Expand still screenshots & captions (7 scenes)</summary>
 
 **1. Site Overview · Normal Water Supply**
 
-![Overview](docs/assets/preview-overview.png)
+![Overview](docs/assets/v2/preview-overview.png)
 
 The 23.7 m concrete arch-gravity dam, regulating reservoir, headrace, two intake channels, main pump house, 10-bay sluice gate, deeply incised downstream channel, and supply/drain/overflow networks are shown together. Three water levels create visible elevation drops; levels, gate openings, pump status and rainfall respond to the selected scenario — all simulated client-side.
 
 **2. Main Dam · Three Gorges-Style Layered Spillway & Powerhouse**
 
-![Main dam](docs/assets/preview-dam.png)
+![Main dam](docs/assets/v2/preview-dam.png)
 
 The 23.7 m straight gravity dam has a lowered overflow crest connecting the crest road bridge. Interactive components cover 5 radial surface gates, 6 deep outlets, 3 bottom outlets, both dam-toe powerhouses and 6 turbine-generator sets, 6 intake structures, twin five-stage ship locks with miter gates, a vertical ship lift, crest cranes and a staff gauge. In the heavy-rain scenario the reservoir rises from 9.00 m to 12.60 m and all three outlet tiers discharge together.
 
 **3. Entity Details · Tight Highlight & Live Metrics**
 
-![Entity details](docs/assets/preview-detail.png)
+![Entity details](docs/assets/v2/preview-detail.png)
 
 Clicking a discharge outlet, sluice bay, pump unit or pipe segment applies surface emissive tint plus tight edge outlines (no bounding-box helper). The detail card shows category, live simulated metrics, design parameters, process notes, an independent on/off switch, linked pipe status and a focus button.
 
 **4. Entity-Aware Camera Focus · Main Transformer**
 
-![Transformer focus](docs/assets/preview-locate-transformer.png)
+![Transformer focus](docs/assets/v2/preview-locate-transformer.png)
 
 "Focus on this entity" computes the camera position from the object's actual bounding box and camera FOV, so even small assets such as transformers, level gauges and flow meters frame accurately instead of relying on coarse presets.
 
 **5. Equipment Switching & Pipe Flow Topology**
 
-![Outlet closed](docs/assets/preview-outlet-off.png)
+![Outlet closed](docs/assets/v2/preview-outlet-off.png)
 
 Closing outlet #1 rotates its butterfly valve disc, drops the flap gate, and smoothly stops flow in the connected and affected downstream segments (turning them stagnant amber). Translucent pipe shells reveal turbulent water cores and fine bubbles — no oversized arrow decals.
 
 **6. Flood Discharge · Gate & Turbulence Animation**
 
-![Flood discharge](docs/assets/preview-flood.png)
+![Flood discharge](docs/assets/v2/preview-flood.png)
 
 Under heavy-rain alert conditions, all ten gate bays ease open with synchronized hoist stems, spillway jets pour through each opening, all three pumps engage, and the downstream level rises from 1.98 m to 4.55 m, spilling onto the riverbank terrace with visible wet-shore and high-water marks. Every bay can still be operated individually — closing a bay removes its jet immediately.
 
 **7. Facility & Pipe Catalog · Per-Item Switching**
 
-![Catalog](docs/assets/preview-catalog.png)
+![Catalog](docs/assets/v2/preview-catalog.png)
 
 Browse all 79 hydraulic entities and 15 interconnected pipe segments (including all dam spillway tiers, turbines, intakes, ship-lock gates and cranes) in one list, inspect details, toggle each item independently, or reset all device states.
 

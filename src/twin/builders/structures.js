@@ -35,34 +35,35 @@ function createMaterials() {
 function buildChannels(group, MAT, animated) {
   const pickables = [];
   const { centers } = SITE_TOPOLOGY.channels;
-  const len = 84;
+  const len = 44;
+  const chCenterZ = -22;
   const w = 9.2;
   const floorY = 2.4;
   const wallH = APRON_Y - floorY + 0.5;
 
   centers.forEach((cx, idx) => {
     const ch = new THREE.Group();
-    ch.add(createBox(w + 2.6, 0.7, len, MAT.concreteDark, cx, floorY - 0.35, 0));
-    ch.add(createBox(1.2, wallH, len, MAT.concrete, cx - w / 2 - 0.6, floorY + wallH / 2, 0));
-    ch.add(createBox(1.2, wallH, len, MAT.concrete, cx + w / 2 + 0.6, floorY + wallH / 2, 0));
-    for (let z = -36; z < 40; z += 12) {
+    ch.add(createBox(w + 2.6, 0.7, len, MAT.concreteDark, cx, floorY - 0.35, chCenterZ));
+    ch.add(createBox(1.2, wallH, len, MAT.concrete, cx - w / 2 - 0.6, floorY + wallH / 2, chCenterZ));
+    ch.add(createBox(1.2, wallH, len, MAT.concrete, cx + w / 2 + 0.6, floorY + wallH / 2, chCenterZ));
+    for (let z = -36; z <= -4; z += 12) {
       ch.add(createBox(w, 0.28, 0.6, MAT.concreteDark, cx, floorY + 0.14, z));
     }
     const waterMat = createChannelWaterMaterial();
     const water = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.3, len - 1), waterMat);
     water.rotation.x = -Math.PI / 2;
-    water.position.set(cx, 5.05, 0);
+    water.position.set(cx, 5.05, chCenterZ);
     water.renderOrder = 4;
     ch.add(water);
     animated.channelWaters.push({ mesh: water, mat: waterMat, index: idx });
 
     const railY = floorY + wallH + 0.5;
-    for (let z = -36; z <= 38; z += 6) {
+    for (let z = -38; z <= -4; z += 6) {
       ch.add(createBox(0.08, 0.9, 0.08, MAT.steelLight, cx - w / 2 - 0.6, railY, z));
       ch.add(createBox(0.08, 0.9, 0.08, MAT.steelLight, cx + w / 2 + 0.6, railY, z));
     }
-    ch.add(createBox(0.07, 0.07, len - 2, MAT.steelLight, cx - w / 2 - 0.6, railY + 0.45, 0));
-    ch.add(createBox(0.07, 0.07, len - 2, MAT.steelLight, cx + w / 2 + 0.6, railY + 0.45, 0));
+    ch.add(createBox(0.07, 0.07, len - 2, MAT.steelLight, cx - w / 2 - 0.6, railY + 0.45, chCenterZ));
+    ch.add(createBox(0.07, 0.07, len - 2, MAT.steelLight, cx + w / 2 + 0.6, railY + 0.45, chCenterZ));
     tagPickable(ch, `intake-${idx + 1}`);
     pickables.push(ch);
     group.add(ch);
@@ -97,7 +98,7 @@ function buildChannels(group, MAT, animated) {
   });
 
   // 跨渠人行桥（装饰）
-  [-12, 24, 36].forEach((z) => {
+  [-30, -14, -2].forEach((z) => {
     const bridge = new THREE.Group();
     bridge.add(createBox(34, 0.45, 2.6, MAT.concrete, -40, APRON_Y + 1.1, z));
     for (let x = -56; x <= -24; x += 4) {
@@ -114,14 +115,14 @@ function buildChannels(group, MAT, animated) {
 /** 泵站进水前池（含导流墩与水面） */
 function buildForebay(group, MAT, animated) {
   const fb = new THREE.Group();
-  fb.add(createBox(24, 0.8, 12, MAT.concreteDark, -38, 2.0, 26));
-  fb.add(createBox(0.9, APRON_Y - 2.0, 12, MAT.concrete, -50.4, 2.0 + (APRON_Y - 2.0) / 2, 26));
-  fb.add(createBox(0.9, APRON_Y - 2.0, 12, MAT.concrete, -25.6, 2.0 + (APRON_Y - 2.0) / 2, 26));
-  [-44, -38, -32].forEach((x) => fb.add(createBox(0.6, 2.4, 4.0, MAT.concrete, x, 3.4, 24)));
+  // 前池位于进水渠末端、泵房上游侧
+  fb.add(createBox(28, 0.8, 4.5, MAT.concreteDark, -40, 2.0, 2.25));
+  fb.add(createBox(0.9, APRON_Y - 2.0, 4.5, MAT.concrete, -54.4, 2.0 + (APRON_Y - 2.0) / 2, 2.25));
+  fb.add(createBox(0.9, APRON_Y - 2.0, 4.5, MAT.concrete, -25.6, 2.0 + (APRON_Y - 2.0) / 2, 2.25));
   const waterMat = createChannelWaterMaterial('#1b8a9b', '#63d5dc');
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(23, 11), waterMat);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(27, 4.0), waterMat);
   water.rotation.x = -Math.PI / 2;
-  water.position.set(-38, 5.05, 26);
+  water.position.set(-40, 5.05, 2.25);
   water.renderOrder = 4;
   fb.add(water);
   animated.channelWaters.push({ mesh: water, mat: waterMat, index: -1 });
@@ -346,11 +347,6 @@ function buildSiteNodes(group, MAT) {
   const pickables = [];
   const add = (obj, id) => { tagPickable(obj, id); pickables.push(obj); group.add(obj); };
   const my = APRON_Y;
-
-  group.add(createBox(9.5, 0.3, 88, MAT.concreteDark, -40, my - 0.12, -1));
-  group.add(createBox(12, 0.3, 88, MAT.concreteDark, -20, my - 0.12, -1));
-  group.add(createBox(28, 0.3, 10, MAT.concreteDark, -40, my - 0.12, 45));
-  group.add(createBox(42, 0.9, 1.2, MAT.revetment, -67, my + 0.2, 49));
 
   const mgmt = new THREE.Group();
   const mx = -76;

@@ -14,52 +14,52 @@
 
 ## 功能演示
 
-![HydroTwinKit 七幕功能轮播](docs/assets/preview-carousel.gif)
+![HydroTwinKit 七幕功能轮播](docs/assets/v2/preview-carousel.gif)
 
-*以上动图自动轮播 7 个典型画面（[轻量 WebP 版](docs/assets/preview-carousel.webp)）；展开下方折叠项可逐张对比静态截图与文字说明。*
+*以上动图自动轮播 7 个典型画面（[轻量 WebP 版](docs/assets/v2/preview-carousel.webp)）；展开下方折叠项可逐张对比静态截图与文字说明。*
 
 <details>
 <summary>📷 展开静态截图对比与文字说明（7 张）</summary>
 
 **1. 全局总览 · 正常输水工况**
 
-![全局总览](docs/assets/preview-overview.png)
+![全局总览](docs/assets/v2/preview-overview.png)
 
 拦河重力拱坝、库区、渠首、两条进水渠、主泵房、十孔泄水闸、下游深切河槽与输水/排水/溢流管网完整呈现；三级水面形成真实高差，水位、闸门开度、机组启停与雨量随工况联动，所有指标均为前端模拟值。
 
 **2. 拦河大坝 · 三峡式分层泄洪与坝后电站**
 
-![拦河大坝](docs/assets/preview-dam.png)
+![拦河大坝](docs/assets/v2/preview-dam.png)
 
 23.7 m 直线混凝土重力坝拦截形成调节库区，坝顶设溢流堰口与启闭闸桥；可交互构件覆盖 5 孔表孔弧形闸门、6 孔泄洪深孔、3 孔导流底孔、坝后式厂房与 6 台水轮机组、6 处进水口、右岸双线五级船闸与升船机、坝顶门机及水尺。暴雨工况下库水位由 9.00 m 涨至 12.60 m，三层孔口协同泄流。
 
 **3. 构件详情 · 紧贴高亮与实时指标**
 
-![构件详情](docs/assets/preview-detail.png)
+![构件详情](docs/assets/v2/preview-detail.png)
 
 点击泵站出水口、闸孔、机组或管段后，以表面自发光 + 几何边缘轮廓紧贴高亮（不使用外接长方体），详情卡展示分类徽标、实时模拟指标、设计参数、工艺说明、独立开关、联动管段状态与精准定位按钮。
 
 **4. 按实体精准定位 · 主变压器特写**
 
-![主变定位](docs/assets/preview-locate-transformer.png)
+![主变定位](docs/assets/v2/preview-locate-transformer.png)
 
 点详情卡「定位到此构件」时，引擎按该构件真实包围盒与相机视场角计算机位，主变、水位计、流量计等小型设备也能准确对焦，不再依赖粗略的预设视角。
 
 **5. 设备启停与管网水流联动**
 
-![出水口关阀断流](docs/assets/preview-outlet-off.png)
+![出水口关阀断流](docs/assets/v2/preview-outlet-off.png)
 
 关闭 1# 泵站出水口后，液控蝶阀阀板旋转、拍门下落，连接管及受影响支管渐变为暗琥珀色并平滑停止水流；透明管壳内可清晰观察湍流水芯与微气泡，无夸张箭头贴图。
 
 **6. 泄洪排涝工况 · 闸门与翻花动画**
 
-![泄洪排涝](docs/assets/preview-flood.png)
+![泄洪排涝](docs/assets/v2/preview-flood.png)
 
 强降雨预警下十孔闸门逐孔缓动全开、启闭机丝杆同步伸缩、闸孔泄流水舌随开度倾泻而下、三台机组投入、下游水位由 1.98 m 涨至 4.55 m 并漫上河岸阶地，湿岸带与高水位痕迹清晰可见；任一闸孔仍可单独开合，关闭后该孔水舌立即消失。
 
 **7. 设施与管段清单 · 逐项启停**
 
-![设施清单](docs/assets/preview-catalog.png)
+![设施清单](docs/assets/v2/preview-catalog.png)
 
 集中检索全部 79 个水工构件与 15 段首尾相连的管线（含大坝三层泄洪孔、机组、进水口、船闸门与门机），支持逐项查看详情、单独启停与一键复位设备状态。
 

@@ -55,8 +55,8 @@ function createTerrainMesh(uniforms) {
     const z = pos.getZ(i);
     pos.setY(i, terrainHeight(x, z));
     const { platform } = SITE_TOPOLOGY;
-    const inPlatX = x > platform.outerX[0] && x < platform.outerX[1];
-    const inPlatZ = z > platform.outerZ[0] && z < platform.outerZ[1];
+    const inPlatX = x > platform.innerX[0] && x < platform.outerX[1];
+    const inPlatZ = z > platform.innerZ[0] && z < platform.innerZ[1];
     surface[i] = inPlatX && inPlatZ ? 1.0 : 0.0;
   }
   geo.setAttribute('aSurface', new THREE.BufferAttribute(surface, 1));
@@ -134,13 +134,18 @@ function createPlatformWall() {
   return group;
 }
 
+/**
+ * 站区场内道路：沿平整台地敷设，路面横坡为 0、纵坡为 0，
+ * 不再逐点贴合地形起伏，避免坡面撕裂与悬空；两侧设路缘石与整齐路灯。
+ */
 function createRoad() {
   const pts = [
-    [-116, -28], [-102, 8], [-98, 46], [-94, 78], [-84, 112], [-62, 148], [-40, 180]
-  ].map(([x, z]) => new THREE.Vector3(x, terrainHeight(x, z) + 0.18, z));
-  const curve = new THREE.CatmullRomCurve3(pts);
+    [-82, 92], [-84, 74], [-84, 48], [-82, 20], [-80, -10], [-72, -38], [-58, -48]
+  ];
+  const curve = new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)));
   const segments = 96;
   const halfWidth = 3.1;
+  const y = APRON_Y + 0.16;
   const positions = [];
   const uvs = [];
   const indices = [];
@@ -151,14 +156,10 @@ function createRoad() {
     const tan = curve.getTangent(t).normalize();
     const nx = -tan.z;
     const nz = tan.x;
-    const lx = p.x + nx * halfWidth;
-    const lz = p.z + nz * halfWidth;
-    const rx = p.x - nx * halfWidth;
-    const rz = p.z - nz * halfWidth;
-    positions.push(lx, terrainHeight(lx, lz) + 0.16, lz);
-    positions.push(rx, terrainHeight(rx, rz) + 0.16, rz);
+    positions.push(p.x + nx * halfWidth, y, p.z + nz * halfWidth);
+    positions.push(p.x - nx * halfWidth, y, p.z - nz * halfWidth);
     uvs.push(0, t * 26, 1, t * 26);
-    centerLine.push(p.x, p.y + 0.06, p.z);
+    centerLine.push(p.x, y + 0.06, p.z);
     if (i < segments) {
       const a = i * 2;
       indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
@@ -176,25 +177,26 @@ function createRoad() {
   road.name = 'road';
   road.receiveShadow = true;
   group.add(road);
+
   const dashPts = [];
   for (let i = 0; i < centerLine.length; i += 6) {
     dashPts.push(new THREE.Vector3(centerLine[i], centerLine[i + 1], centerLine[i + 2]));
   }
   const line = new THREE.Line(
     new THREE.BufferGeometry().setFromPoints(dashPts),
-    new THREE.LineDashedMaterial({ color: 0xe6ddb0, dashSize: 2.4, gapSize: 2.6, transparent: true, opacity: 0.75 })
+    new THREE.LineDashedMaterial({ color: 0xe6ddb0, dashSize: 2.4, gapSize: 2.6, transparent: true, opacity: 0.78 })
   );
   line.computeLineDistances();
   group.add(line);
 
-  // 沿路路灯与护栏立柱（实例化，增强场地尺度感）
-  const poleGeo = new THREE.CylinderGeometry(0.08, 0.12, 5.6, 6);
-  poleGeo.translate(0, 2.8, 0);
-  const lampGeo = new THREE.BoxGeometry(1.1, 0.18, 0.4);
-  lampGeo.translate(0.45, 5.6, 0);
+  // 沿路路灯：底部坐落于平整地坪，灯臂统一朝向路面
+  const poleGeo = new THREE.CylinderGeometry(0.08, 0.12, 5.4, 6);
+  poleGeo.translate(0, 2.7, 0);
+  const lampGeo = new THREE.BoxGeometry(1.0, 0.16, 0.36);
+  lampGeo.translate(-0.5, 5.4, 0);
   const poleMat = new THREE.MeshStandardMaterial({ color: 0x7d8b92, roughness: 0.6, metalness: 0.5 });
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff2c8 });
-  const count = 14;
+  const count = 12;
   const poles = new THREE.InstancedMesh(poleGeo, poleMat, count);
   const lamps = new THREE.InstancedMesh(lampGeo, lampMat, count);
   const dummy = new THREE.Object3D();
@@ -203,10 +205,11 @@ function createRoad() {
     const p = curve.getPoint(t);
     const tan = curve.getTangent(t).normalize();
     const side = i % 2 === 0 ? 1 : -1;
-    const x = p.x + -tan.z * (halfWidth + 0.9) * side;
-    const z = p.z + tan.x * (halfWidth + 0.9) * side;
-    dummy.position.set(x, terrainHeight(x, z), z);
-    dummy.rotation.set(0, Math.atan2(-tan.z, tan.x) + (side < 0 ? Math.PI : 0), 0);
+    const x = p.x + -tan.z * (halfWidth + 0.8) * side;
+    const z = p.z + tan.x * (halfWidth + 0.8) * side;
+    dummy.position.set(x, APRON_Y, z);
+    // 灯臂朝道路中心（-side 方向），由局部 -X 指向路面
+    dummy.rotation.set(0, Math.atan2(tan.z, tan.x) + (side > 0 ? Math.PI : 0), 0);
     dummy.scale.setScalar(1);
     dummy.updateMatrix();
     poles.setMatrixAt(i, dummy.matrix);
@@ -232,7 +235,7 @@ function createRockField() {
     const nearDamAbutment = Math.abs(z - DAM_CONFIG.z) < 38 && (x < -100 || x > 80);
     const steep = h > 10 && Math.sin(x * 0.11 + z * 0.07) > 0.25;
     if (!nearRiver && !nearReservoir && !nearDamAbutment && !steep) continue;
-    if (x > -98 && x < -18 && z > -62 && z < 60) continue;
+    if (x > -98 && x < -18 && z > -62 && z < 98) continue;
     if (z < 2 && z > DAM_CONFIG.z && x > headLeftX(z) - 4 && x < headRightX(z) + 4) continue;
     spots.push({ x, y: h, z, s: 0.5 + rand() * 1.9, rot: rand() * 6.28, tint: 0.72 + rand() * 0.36 });
   }
@@ -357,7 +360,7 @@ export function createVegetation() {
     const z = (rand() - 0.5) * 360;
     const h = terrainHeight(x, z);
     if (h < 3.0 || h > 28) continue;
-    if (x > -94 && x < -20 && z > -58 && z < 56) continue;
+    if (x > -96 && x < -20 && z > -58 && z < 96) continue;
     if (z < 2 && z > DAM_CONFIG.z && x > headLeftX(z) - 4 && x < headRightX(z) + 4) continue;
     if (z > 2 && x > downstreamLeftX(z) - 3 && x < downstreamRightX(z) + 3) continue;
     bushSpots.push({ x, y: h, z, s: 0.35 + rand() * 0.65, rot: rand() * 6.28, tint: rand() });

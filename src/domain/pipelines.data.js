@@ -109,7 +109,7 @@ export const PIPELINES = [
     diameter: 'DN1200', material: '钢筋混凝土管', designFlow: '4.60 m³/s', pressure: '0.18 MPa', radius: 0.72,
     switchable: true,
     flowGate: { entities: ['valve-c'], mode: 'all' },
-    points: [[-30, 5.1, 32], [-30, PIPE_Y, 32], [-30, PIPE_Y, 40], [-46, PIPE_Y, 40]]
+    points: [[-30, 5.1, 4], [-30, PIPE_Y, 4], [-30, PIPE_Y, 40], [-46, PIPE_Y, 40]]
   },
   {
     id: 'pipe-drain-main-b', name: '排水总管 · 后段', code: 'D-DN1200-B', type: 'drain',

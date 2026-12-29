@@ -75,13 +75,7 @@ export function terrainHeight(x, z) {
   h += damShoulder * smoothstep(-88, -140, x) * 14.0;
   h += damShoulder * smoothstep(78, 128, x) * 15.0;
 
-  // 左岸站区平台：地坪 13.50 m，高于渠首最高洪水位 9.20 m
   const { platform, channels, forebay, intakeMouth } = SITE_TOPOLOGY;
-  const platX = smoothstep(platform.outerX[0] - 14, platform.innerX[0], x) *
-                (1 - smoothstep(platform.innerX[1], platform.outerX[1] + 3.5, x));
-  const platZ = smoothstep(platform.outerZ[0] - 12, platform.innerZ[0], z) *
-                (1 - smoothstep(platform.innerZ[1], platform.outerZ[1] + 12, z));
-  h = lerp(h, APRON_Y, platX * platZ);
 
   // 库区（大坝上游）：河床深切至库底，两岸为峡谷山坡
   if (z < dam.z + 4 && x < reservoirRightX(z) + 10) {
@@ -121,37 +115,43 @@ export function terrainHeight(x, z) {
     h = lerp(h, Math.min(h, 5.6), upperBench * 0.72);
   }
 
-  // 渠首引水喇叭口：连通主河道左岸与两条进水渠
-  if (x > intakeMouth.xRange[0] - 3 && x < intakeMouth.xRange[1] + 3 &&
-      z > intakeMouth.zRange[0] - 3 && z < intakeMouth.zRange[1] + 3) {
-    const m = smoothstep(intakeMouth.xRange[0] - 3, intakeMouth.xRange[0] + 3, x) *
-              (1 - smoothstep(intakeMouth.xRange[1] - 3, intakeMouth.xRange[1] + 3, x)) *
-              smoothstep(intakeMouth.zRange[0] - 3, intakeMouth.zRange[0] + 3, z) *
-              (1 - smoothstep(intakeMouth.zRange[1] - 3, intakeMouth.zRange[1] + 3, z));
-    h = lerp(h, channels.bottom, m);
-  }
-
-  // 进水渠与前池开挖
-  const cx = x < -40 ? channels.centers[0] : x < -22 ? channels.centers[1] : 999;
-  if (z > channels.zRange[0] && z < channels.zRange[1] && Math.abs(x - cx) < channels.halfWidth) {
-    const m = smoothstep(channels.halfWidth, channels.halfWidth - 1.6, Math.abs(x - cx)) *
-              smoothstep(channels.zRange[0], channels.zRange[0] + 3, z) *
-              smoothstep(channels.zRange[1], channels.zRange[1] - 3, z);
-    h = lerp(h, channels.bottom, m);
-  }
-  if (x > forebay.xRange[0] && x < forebay.xRange[1] &&
-      z > forebay.zRange[0] && z < forebay.zRange[1]) {
-    const m = smoothstep(forebay.xRange[0], forebay.xRange[0] + 3, x) *
-              smoothstep(forebay.xRange[1], forebay.xRange[1] - 3, x) *
-              smoothstep(forebay.zRange[0], forebay.zRange[0] + 3, z) *
-              smoothstep(forebay.zRange[1], forebay.zRange[1] - 3, z);
-    h = lerp(h, forebay.bottom, m * 0.85);
-  }
-
   // 闸室与消力池河槽开挖至底板以下，避免地形穿入闸孔、遮挡泄流水舌
   const gateX = smoothstep(-12, -4, x) * (1 - smoothstep(80, 92, x));
   const gateZ = smoothstep(-12, -6, z) * (1 - smoothstep(20, 30, z));
   h = lerp(h, -6.4, gateX * gateZ);
+
+  // 左岸站区平台：最后抬平，确保厂房/管理站/管网全部落于 13.50 m 实地上；
+  // 西、北、南三侧为宽缓边坡，东缘临河由防洪墙垂直挡水。
+  const platX = smoothstep(platform.outerX[0] - 34, platform.innerX[0] - 6, x) *
+                (1 - smoothstep(platform.innerX[1], platform.outerX[1] + 3.5, x));
+  const platZ = smoothstep(platform.outerZ[0] - 32, platform.innerZ[0] - 4, z) *
+                (1 - smoothstep(platform.innerZ[1], platform.outerZ[1] + 28, z));
+  h = lerp(h, APRON_Y, platX * platZ);
+
+  // 仅在平台内开挖引水渠、引水喇叭口与前池，堤顶与厂区地坪齐平
+  const cx = x < -40 ? channels.centers[0] : x < -22 ? channels.centers[1] : 999;
+  if (z > channels.zRange[0] - 2 && z < channels.zRange[1] + 2 && Math.abs(x - cx) < channels.halfWidth) {
+    const m = smoothstep(channels.halfWidth, channels.halfWidth - 1.6, Math.abs(x - cx)) *
+              smoothstep(channels.zRange[0] - 2, channels.zRange[0] + 2, z) *
+              smoothstep(channels.zRange[1] + 2, channels.zRange[1] - 2, z);
+    h = lerp(h, channels.bottom, m);
+  }
+  if (x > intakeMouth.xRange[0] - 2 && x < intakeMouth.xRange[1] + 2 &&
+      z > intakeMouth.zRange[0] - 2 && z < intakeMouth.zRange[1] + 2) {
+    const m = smoothstep(intakeMouth.xRange[0] - 2, intakeMouth.xRange[0] + 2, x) *
+              (1 - smoothstep(intakeMouth.xRange[1] - 2, intakeMouth.xRange[1] + 2, x)) *
+              smoothstep(intakeMouth.zRange[0] - 2, intakeMouth.zRange[0] + 2, z) *
+              (1 - smoothstep(intakeMouth.zRange[1] - 2, intakeMouth.zRange[1] + 2, z));
+    h = lerp(h, channels.bottom, m);
+  }
+  if (x > forebay.xRange[0] && x < forebay.xRange[1] &&
+      z > forebay.zRange[0] && z < forebay.zRange[1]) {
+    const m = smoothstep(forebay.xRange[0], forebay.xRange[0] + 1.6, x) *
+              (1 - smoothstep(forebay.xRange[1] - 1.6, forebay.xRange[1], x)) *
+              smoothstep(forebay.zRange[0], forebay.zRange[0] + 1.2, z) *
+              (1 - smoothstep(forebay.zRange[1] - 1.2, forebay.zRange[1], z));
+    h = lerp(h, forebay.bottom, m);
+  }
 
   return h;
 }
