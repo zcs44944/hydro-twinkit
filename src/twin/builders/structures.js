@@ -264,10 +264,11 @@ function buildSluiceGate(group, MAT, animated, initialGateOpen) {
 
   // 闸室土建（闸底板、闸墩、水尺，不含闸门与交通桥）
   const civil = new THREE.Group();
-  civil.add(createBox(bayW * bays + 4, 1.6, 18, MAT.concreteDark, centerX, -1.6, 4));
+  // 闸室整体基础落至开挖河床（-6.4 m），避免混凝土底板悬空
+  civil.add(createBox(bayW * bays + 4, 5.6, 18, MAT.concreteDark, centerX, -3.6, 4));
   for (let i = 0; i <= bays; i++) {
     const x = startX + i * bayW;
-    civil.add(createBox(1.5, 13.6, 13.5, MAT.concrete, x, 4.1, 0));
+    civil.add(createBox(1.5, 17.3, 13.5, MAT.concrete, x, 2.25, 0));
     civil.add(createBox(1.9, 0.5, 14, MAT.trim, x, crestY + 0.35, 0));
     if (i % 2 === 0) {
       civil.add(createBox(0.36, 6.0, 0.08, MAT.wall, x + 0.78, 3.5, 6.8));
@@ -276,7 +277,7 @@ function buildSluiceGate(group, MAT, animated, initialGateOpen) {
       }
     }
   }
-  civil.add(createBox(14, 10, 12, MAT.concreteDark, -14, 3.5, 0));
+  civil.add(createBox(14, 14.9, 12, MAT.concreteDark, -14, 1.05, 0));
   tagPickable(civil, 'sluice-gate');
   pickables.push(civil);
   group.add(civil);
@@ -331,7 +332,7 @@ function buildSluiceGate(group, MAT, animated, initialGateOpen) {
 
   // 消力池
   const basin = new THREE.Group();
-  basin.add(createBox(bayW * bays + 4, 0.9, 18, MAT.concreteDark, centerX, -0.9, 11));
+  basin.add(createBox(bayW * bays + 4, 5.95, 18, MAT.concreteDark, centerX, -3.425, 11));
   for (let x = startX + 3; x < startX + bayW * bays; x += 5.5) {
     basin.add(createBox(0.8, 1.3, 0.8, MAT.concrete, x, -0.1, 11));
   }
@@ -377,10 +378,16 @@ function buildSiteNodes(group, MAT) {
     add(tr, `transformer-${i + 1}`);
   });
 
+  // 上游水位计：建于渠首岸边测井墩上，自河床落基并与平台检修步道相连
   const sensor = new THREE.Group();
-  sensor.add(createCylinder(0.12, 0.16, 4.2, MAT.steelLight, -6, my + 2.1, -24, 8));
-  sensor.add(createBox(0.8, 0.6, 0.6, MAT.darkRoof, -6, my + 4.4, -24));
-  sensor.add(createBox(0.3, 0.3, 0.3, MAT.warning, -6, my + 4.9, -24));
+  const sx = -25.5;
+  const sz = -24;
+  sensor.add(createBox(1.9, 12.0, 1.9, MAT.concreteDark, sx, 7.6, sz));
+  sensor.add(createBox(2.6, 0.35, 2.6, MAT.concrete, sx, my + 0.15, sz));
+  sensor.add(createBox(2.2, 0.3, 2.4, MAT.concreteDark, (sx - 22.5) / 2, my + 0.15, sz));
+  sensor.add(createCylinder(0.12, 0.16, 4.2, MAT.steelLight, sx, my + 2.1, sz, 8));
+  sensor.add(createBox(0.8, 0.6, 0.6, MAT.darkRoof, sx, my + 4.4, sz));
+  sensor.add(createBox(0.3, 0.3, 0.3, MAT.warning, sx, my + 4.9, sz));
   add(sensor, 'sensor-level-up');
 
   for (let x = -84; x <= 16; x += 16) {

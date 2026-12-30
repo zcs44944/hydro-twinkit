@@ -164,9 +164,9 @@ export function createDam() {
     bay.add(pivot);
     bay.add(createBox(1.4, 1.0, 1.2, MAT.dark, x, crestY + 3.2, zDam - 1.4));
     bay.add(createCylinder(0.07, 0.07, 3.0, MAT.steelLight, x, crestY + 1.0, zDam - 1.4, 8));
-    const jetMat = createDamJetMaterial(surf.bayWidth - 2.8, surf.weirY);
+    const jetMat = createDamJetMaterial(surf.bayWidth - 2.8, surf.weirY, x);
     const jet = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 10, 22), jetMat);
-    jet.position.set(x, 0, zDam);
+    jet.position.set(0, 0, zDam);
     jet.frustumCulled = false;
     jet.renderOrder = 4;
     jet.userData.ignorePick = true;
@@ -204,13 +204,13 @@ export function createDam() {
     const y = bottom.centerY;
     const zFace = 4.0 + ((crestY - y) / (crestY - baseY)) * 22.0;
     const hole = new THREE.Group();
-    hole.add(createBox(3.6, bottom.height + 0.7, 16, MAT.steel, x, y, zDam + 4));
-    hole.add(createBox(3.2, bottom.height + 0.4, 0.4, MAT.dark, x, y, zFace - 0.3));
+    hole.add(createBox(3.6, bottom.height + 0.7, zFace + 4, MAT.steel, x, y, zDam + (zFace - 4) / 2));
+    hole.add(createBox(3.2, bottom.height + 0.4, 0.4, MAT.dark, x, y, zDam + zFace - 0.3));
     const leafMat = MAT.gate.clone();
-    const leaf = createBox(3.1, bottom.height + 0.3, 0.4, leafMat, x, y, zFace - 0.5);
+    const leaf = createBox(3.1, bottom.height + 0.3, 0.4, leafMat, x, y, zDam + zFace - 0.5);
     hole.add(leaf);
-    hole.add(createBox(1.0, 1.4, 1.0, MAT.dark, x, y + 3.5, zFace - 0.3));
-    const { mesh: jet, mat: jetMat } = createArcJet(x, y, zFace, -5.4, zFace + 20, 0.95);
+    hole.add(createBox(1.0, 1.4, 1.0, MAT.dark, x, y + 3.5, zDam + zFace - 0.3));
+    const { mesh: jet, mat: jetMat } = createArcJet(x, y, zDam + zFace, -5.4, zDam + zFace + 20, 0.95);
     hole.add(jet);
     animated.bottomBays.push({ id: `dam-outlet-${i + 1}`, leaf, leafMat, baseY: y, jet, jetMat, open: 0.25 });
     tagPickable(hole, `dam-outlet-${i + 1}`);
@@ -232,6 +232,10 @@ export function createDam() {
     const mx = (xStart + xEnd) / 2;
     const hallDepth = d - 7;
     const hallZ = zStart + hallDepth / 2;
+    // 水下混凝土基础：自坝基高程落至厂房平台，消除尾水位以下悬空
+    const foundationTop = deckY - 2.0;
+    const foundationH = foundationTop - baseY;
+    g.add(createBox(w, foundationH, d, MAT.concreteDark, mx, baseY + foundationH / 2, (zStart + zEnd) / 2));
     g.add(createBox(w, 2.0, d, MAT.concreteDark, mx, deckY - 1.0, (zStart + zEnd) / 2));
     // 主厂房封闭段 + 下游敞开式机组段（可直观看到水轮发电机组）
     g.add(createBox(w - 1.2, 7.2, hallDepth - 1.5, MAT.pale, mx, deckY + 3.6, hallZ));

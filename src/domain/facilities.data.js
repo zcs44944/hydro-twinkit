@@ -9,6 +9,8 @@ const DEEP_XS = Array.from({ length: DM.spillway.deep.count }, (_, i) =>
 const BOTTOM_XS = Array.from({ length: DM.spillway.bottom.count }, (_, i) =>
   DM.spillway.bottom.xStart + i * DM.spillway.bottom.bayWidth);
 const TURBINE_XS = [-86, -74, -62, -50, 56, 72];
+/** 坝体下游斜面在指定高程的 z 坐标（与 dam.js 的 zFace 同源） */
+const damFaceZ = (y) => DM.z + 4 + ((DM.crestY - y) / (DM.crestY - DM.baseY)) * 22;
 
 /**
  * 示例水工设施单体数据（领域层，零渲染依赖）。
@@ -258,7 +260,7 @@ export const FACILITIES = [
   })),
   {
     id: 'sensor-level-up', name: '上游水位计', code: 'LS-01', category: 'sensor', layer: 'structures',
-    position: [-6, APRON_Y + 0.25, -24], size: [0.8, 3.0, 0.8], status: '在线', viewId: 'overview',
+    position: [-25.5, APRON_Y + 0.25, -24], size: [1.9, 12.0, 1.9], status: '在线', viewId: 'overview',
     params: [['测量原理', '雷达水位计'], ['量程', '0 ~ 15 m'], ['精度', '±3 mm'], ['采样周期', '1 s（模拟）']],
     desc: '实时反映上游库区水位，参与泄洪预警联动（演示模拟）。'
   },
@@ -297,7 +299,7 @@ export const FACILITIES = [
   })),
   ...DEEP_XS.map((x, idx) => ({
     id: `dam-deep-${idx + 1}`, name: `${idx + 1}# 泄洪深孔`, code: `DD-0${idx + 1}`,
-    category: 'damDeep', layer: 'dam', position: [x, DM.spillway.deep.centerY, DM.z + 18],
+    category: 'damDeep', layer: 'dam', position: [x, DM.spillway.deep.centerY, damFaceZ(DM.spillway.deep.centerY)],
     size: [DM.spillway.deep.bayWidth, DM.spillway.deep.height, 4], status: '闸门启闭',
     switchable: true, switchLabel: '深孔平板闸门', viewId: 'dam',
     params: [
@@ -309,7 +311,7 @@ export const FACILITIES = [
   })),
   ...BOTTOM_XS.map((x, idx) => ({
     id: `dam-outlet-${idx + 1}`, name: `${idx + 1}# 导流底孔`, code: `DO-0${idx + 1}`,
-    category: 'damOutlet', layer: 'dam', position: [x, DM.spillway.bottom.centerY, DM.z + 25],
+    category: 'damOutlet', layer: 'dam', position: [x, DM.spillway.bottom.centerY, damFaceZ(DM.spillway.bottom.centerY)],
     size: [3.6, DM.spillway.bottom.height, 16], status: '可启闭',
     switchable: true, switchLabel: '底孔事故闸门', viewId: 'dam',
     params: [

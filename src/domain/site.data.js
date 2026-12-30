@@ -51,8 +51,8 @@ export const SITE_TOPOLOGY = {
     /** 泄洪坝段自上而下三层孔口 */
     spillway: {
       surface: { xStart: -8, count: 5, bayWidth: 8.6, weirY: 11.8 },
-      deep: { xStart: -4, count: 6, bayWidth: 8.2, centerY: 6.2, height: 3.8 },
-      bottom: { xStart: 0, count: 3, bayWidth: 7.5, centerY: -1.0, height: 3.0 }
+      deep: { xStart: -8, count: 6, bayWidth: 7.16, centerY: 6.2, height: 3.8 },
+      bottom: { xStart: 2.25, count: 3, bayWidth: 7.5, centerY: -1.0, height: 3.0 }
     },
     /** 坝后式电站厂房（左岸 4 台 + 右岸 2 台机组） */
     powerhouse: {

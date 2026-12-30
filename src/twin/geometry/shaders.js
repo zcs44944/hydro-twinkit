@@ -330,16 +330,17 @@ export const DAM_JET_VERT = /* glsl */ `
   uniform float uOpen;
   uniform float uWidth;
   uniform float uWeirY;
+  uniform float uCenterX;
   varying vec2 vUv;
   void main() {
     vUv = uv;
     float t = uv.y;
-    float x = (uv.x - 0.5) * uWidth * (0.92 + 0.16 * t);
+    float x = uCenterX + (uv.x - 0.5) * uWidth * (0.92 + 0.16 * t);
     float y = mix(uWeirY + 0.25, -4.8, t);
     // 先越过堰顶，再沿下游 1:0.73 斜坡坝面贴坡下泄
     float z = t < 0.12
-      ? mix(-2.2, 9.0, t / 0.12)
-      : mix(9.0, 24.5, (t - 0.12) / 0.88);
+      ? mix(-2.2, 11.2, t / 0.12)
+      : mix(11.2, 26.0, (t - 0.12) / 0.88);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(x, y, z, 1.0);
   }
 `;

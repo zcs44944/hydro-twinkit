@@ -81,14 +81,15 @@ export function createSpillwayMaterial(width = 6.0) {
 }
 
 /** 大坝溢流表孔水舌材质工厂（每孔独立开度 uniform） */
-export function createDamJetMaterial(width = 10, weirY = 11.8) {
+export function createDamJetMaterial(width = 10, weirY = 11.8, centerX = 0) {
   return new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
       uFlowSpeed: { value: 1 },
       uOpen: { value: 0 },
       uWidth: { value: width },
-      uWeirY: { value: weirY }
+      uWeirY: { value: weirY },
+      uCenterX: { value: centerX }
     },
     vertexShader: DAM_JET_VERT,
     fragmentShader: DAM_JET_FRAG,
